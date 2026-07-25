@@ -5,9 +5,10 @@ import { linkedinAdapter } from "../platforms/linkedin";
 import { redditAdapter } from "../platforms/reddit";
 import type { PlatformAdapter, SubmissionCandidate } from "../platforms/types";
 import { xAdapter } from "../platforms/x";
-import { respectfulRewrite } from "../lib/aiClient";
+import { analyzeDraft, respectfulRewrite } from "../lib/aiClient";
 import { redactSensitiveData } from "../lib/redaction";
 import { selectReminder } from "../lib/reminders";
+import { setAiUsedStatus } from "../lib/storage";
 import type { AnalysisResult } from "../types";
 
 const adapters = [xAdapter, redditAdapter, facebookAdapter, linkedinAdapter];
@@ -54,10 +55,9 @@ export function installPostInterceptor(root: Root): () => void {
     phase = "analyzing";
     try {
       const redactedDraft = redactSensitiveData(candidate.text);
-      const result = await chrome.runtime.sendMessage({
-        type: "ANALYZE_DRAFT",
-        text: redactedDraft
-      }) as AnalysisResult;
+      const proxyConfigured = Boolean(import.meta.env.VITE_AI_PROXY_URL);
+      await setAiUsedStatus(proxyConfigured);
+      const result: AnalysisResult = await analyzeDraft(redactedDraft);
 
       if (result.risk === "low") {
         phase = "idle";

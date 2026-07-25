@@ -11,10 +11,6 @@
     "https://*/*",
     "http://*/*"
   ],
-  "background": {
-    "service_worker": "src/background/serviceWorker.ts",
-    "type": "module"
-  },
   "action": {
     "default_popup": "src/popup/index.html",
     "default_title": "Mindful Web"

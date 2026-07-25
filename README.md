@@ -12,6 +12,7 @@ A Chrome Manifest V3 extension that provides contextual, locally curated Islamic
 - Excludes browser/extension pages, configured sites, banking/payment pages, and pages with password/payment inputs.
 - Intercepts click, form-submit, and Ctrl/Cmd+Enter text submissions on X and Reddit; Facebook and LinkedIn adapters are explicit non-intercepting starters.
 - Produces a respectful rewrite for every medium/high-risk draft and lets the user place it back into the composer for editing.
+- Does not depend on the MV3 service worker staying active; analysis and local classification run from the content script.
 - Uses a deterministic local mock analyzer when no proxy is configured.
 - Validates proxy results against fixed risk levels and approved local themes.
 - Redacts email addresses, phone numbers, card-like numbers, and SSNs.
@@ -90,6 +91,14 @@ The included proxy keeps the key server-side, binds only to localhost, rate-limi
 requests, caps body size, avoids logging drafts, sets `store: false`, uses strict
 Structured Outputs, and applies the prohibited-rulings constraints. The extension
 fails open if analysis is unavailable: it does not permanently block posting.
+
+### About the inactive service worker label
+
+Chrome suspends idle Manifest V3 service workers by design. Mindful Web no longer
+registers one: page reminders, social-post analysis, rewrites, and the developer
+force-reminder command run without it. After installing a newly rebuilt version,
+existing tabs still need one reload because Chrome cannot replace a content script
+that was already injected by an older extension version.
 
 ## Adapter maintenance
 

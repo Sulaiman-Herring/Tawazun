@@ -7,6 +7,7 @@ import { getSettings, excludeDomain, markShown, wasRecentlyShown } from "../lib/
 import { hasSensitiveInput, isDomainExcluded } from "../lib/domainExclusions";
 import { selectReminder } from "../lib/reminders";
 import { redactSensitiveData } from "../lib/redaction";
+import { classifyPage } from "../lib/aiClient";
 import type { PageCategory } from "../types";
 
 chrome.runtime.onMessage.addListener((message: { type?: string }, _sender, sendResponse) => {
@@ -42,9 +43,9 @@ async function initialize() {
   context.text = redactSensitiveData(context.text);
   let category: PageCategory = "Other";
   try {
-    category = await chrome.runtime.sendMessage({ type: "CLASSIFY_PAGE", context }) as PageCategory;
+    category = await classifyPage(context);
   } catch {
-    // The local fallback reminder remains useful if the worker is restarting.
+    // The local fallback reminder remains useful if classification fails.
   }
   const reminder = selectReminder(category);
   await markShown(location.hostname);
