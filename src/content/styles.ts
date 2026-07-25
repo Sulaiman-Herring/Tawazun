@@ -1,0 +1,12 @@
+export const contentStyles = `
+  :host{all:initial;color:#17211e;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+  *{box-sizing:border-box}button{font:inherit}.mw-overlay,.mw-modal{background:#fffdf8;border:1px solid #ded7c8;border-radius:18px;box-shadow:0 18px 60px rgba(20,43,36,.22);color:#17211e}
+  .mw-overlay{position:fixed;right:22px;bottom:22px;width:min(390px,calc(100vw - 32px));padding:20px;z-index:2147483647;animation:mw-in .25s ease-out}
+  .mw-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.mw-row h2{font-size:20px;line-height:1.2;margin:5px 0 0}.mw-kicker{text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:800;color:#8a6829}
+  .mw-icon{border:0;background:transparent;color:#59635f;font-size:26px;line-height:1;cursor:pointer;padding:2px 6px}.mw-quote{font-family:Georgia,serif;font-size:17px;line-height:1.55;margin:16px 0 8px}.mw-source{font-size:12px;color:#53605b;margin:0}
+  .mw-warning{font-size:11px;color:#8a5c20;background:#fff4d9;padding:7px 9px;border-radius:8px;margin:11px 0 0}.mw-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-top:18px;flex-wrap:wrap}.mw-link{border:0;background:transparent;text-decoration:underline;color:#53605b;font-size:12px;cursor:pointer;margin-right:auto}
+  .mw-btn{border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;border:1px solid #cfc8ba}.mw-btn.primary{background:#163d35;color:white;border-color:#163d35}.mw-btn.secondary{background:#fffdf8;color:#26352f}
+  .mw-backdrop{position:fixed;inset:0;background:rgba(7,16,13,.55);display:grid;place-items:center;padding:20px;z-index:2147483647}.mw-modal{width:min(560px,100%);max-height:90vh;overflow:auto;padding:24px}.mw-risk{text-transform:uppercase;font-weight:900;font-size:11px;letter-spacing:.1em;border-radius:20px;padding:5px 9px}.mw-risk.low{background:#d9f5e8;color:#176644}.mw-risk.medium{background:#fff0c2;color:#76520b}.mw-risk.high{background:#ffe0dc;color:#9e2e23}
+  .mw-reason{font-size:15px;line-height:1.5}.mw-rewrite{background:#f2eee5;border-radius:12px;padding:13px 15px}.mw-rewrite strong{font-size:12px;text-transform:uppercase;letter-spacing:.06em}.mw-rewrite p{line-height:1.45;margin:7px 0 0}.mw-reminder.compact{border-left:3px solid #c49a4a;padding-left:13px}.mw-note{font-size:11px;color:#65706c}
+  @keyframes mw-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+`;

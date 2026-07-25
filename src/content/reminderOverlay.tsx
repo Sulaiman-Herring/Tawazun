@@ -1,0 +1,22 @@
+import type { Reminder } from "../types";
+import { ReminderCard } from "../components/ReminderCard";
+
+export function ReminderOverlay({ reminder, onDismiss, onDisable }: {
+  reminder: Reminder;
+  onDismiss: () => void;
+  onDisable: () => void;
+}) {
+  return (
+    <aside className="mw-overlay" role="status">
+      <div className="mw-row">
+        <div><span className="mw-kicker">A gentle pause</span><h2>Mindful reminder</h2></div>
+        <button className="mw-icon" onClick={onDismiss} aria-label="Dismiss reminder">×</button>
+      </div>
+      <ReminderCard reminder={reminder} />
+      <div className="mw-actions">
+        <button className="mw-link" onClick={onDisable}>Do not show again on this site</button>
+        <button className="mw-btn primary" onClick={onDismiss}>Dismiss</button>
+      </div>
+    </aside>
+  );
+}

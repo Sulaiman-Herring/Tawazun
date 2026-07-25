@@ -1,0 +1,46 @@
+[
+  {
+    "id": "guarding-speech-001",
+    "themes": ["guarding_speech", "social_media"],
+    "categories": ["Social Media", "News"],
+    "arabic": "",
+    "translation": "Whoever believes in Allah and the Last Day should speak good or remain silent.",
+    "source": "Sahih al-Bukhari and Sahih Muslim",
+    "reference": "REQUIRES SCHOLARLY VERIFICATION",
+    "authenticity": "Sample only — verify before production",
+    "reviewed": false
+  },
+  {
+    "id": "knowledge-001",
+    "themes": ["seeking_knowledge", "honesty"],
+    "categories": ["Education", "News", "Productivity"],
+    "arabic": "",
+    "translation": "Seeking knowledge is an obligation upon every Muslim.",
+    "source": "Sunan Ibn Majah",
+    "reference": "REQUIRES SCHOLARLY VERIFICATION",
+    "authenticity": "Sample only — verify before production",
+    "reviewed": false
+  },
+  {
+    "id": "moderation-001",
+    "themes": ["moderation", "stewardship"],
+    "categories": ["Shopping", "Entertainment", "Gaming", "Finance", "Other"],
+    "arabic": "",
+    "translation": "The most beloved deeds to Allah are those that are most consistent, even if they are few.",
+    "source": "Sahih al-Bukhari and Sahih Muslim",
+    "reference": "REQUIRES SCHOLARLY VERIFICATION",
+    "authenticity": "Sample only — verify before production",
+    "reviewed": false
+  },
+  {
+    "id": "privacy-001",
+    "themes": ["privacy", "humility", "guarding_speech"],
+    "categories": ["Social Media", "Other"],
+    "arabic": "",
+    "translation": "Part of the perfection of one's Islam is leaving that which does not concern him.",
+    "source": "Jami at-Tirmidhi",
+    "reference": "REQUIRES SCHOLARLY VERIFICATION",
+    "authenticity": "Sample only — verify before production",
+    "reviewed": false
+  }
+]

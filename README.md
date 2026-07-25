@@ -1,1 +1,74 @@
-# My-Hack-2026
+# Mindful Web
+
+A Chrome Manifest V3 extension that provides contextual, locally curated Islamic reminders and a privacy-conscious pause before posting. Built with React, TypeScript, Tailwind CSS, Vite, and CRXJS.
+
+> **Important:** Every reminder in `src/data/hadith.json` is sample data with `reviewed: false`. The text, reference, source, and authenticity must be reviewed by a qualified scholar before production use. The AI layer never creates or edits reminder text.
+
+## MVP features
+
+- Extracts a page title, meta description, and at most 2,000 visible-text characters.
+- Classifies pages locally into one of nine fixed categories and selects only from local reminder data.
+- Shows at most one dismissible reminder per domain in the configured interval.
+- Excludes browser/extension pages, configured sites, banking/payment pages, and pages with password/payment inputs.
+- Intercepts text submissions on X and Reddit; Facebook and LinkedIn adapters are explicit non-intercepting starters.
+- Uses a deterministic local mock analyzer when no proxy is configured.
+- Validates proxy results against fixed risk levels and approved local themes.
+- Redacts email addresses, phone numbers, card-like numbers, and SSNs.
+- Stores settings and reminder timestamps in `chrome.storage.local`; never stores drafts or full history.
+
+## Setup
+
+Requirements: Node.js 20 or newer and Chrome/Chromium.
+
+```bash
+npm install
+npm run build
+```
+
+Development mode:
+
+```bash
+npm run dev
+```
+
+## Load the unpacked extension
+
+1. Run `npm run build`.
+2. Open `chrome://extensions`.
+3. Enable **Developer mode**.
+4. Choose **Load unpacked**.
+5. Select this project's `dist` directory.
+6. Pin **Mindful Web** if desired. Reload the extension after rebuilding.
+
+## Optional secure AI proxy
+
+Copy `.env.example` to `.env.local` and set `VITE_AI_PROXY_URL` to an HTTPS endpoint you control. Never put a model-provider API key in extension code or a `VITE_` variable. The service receives:
+
+```json
+{ "task": "speech_risk", "text": "redacted draft only" }
+```
+
+It must return:
+
+```json
+{
+  "risk": "low",
+  "reason": "Brief explanation",
+  "better_version": "Optional respectful rewrite",
+  "relevant_theme": "guarding_speech"
+}
+```
+
+The proxy should authenticate extension requests, enforce rate limits, avoid logging request bodies, call the model with the prohibited-rulings constraints, and return only the schema above. The extension fails open if analysis is unavailable: it does not permanently block posting.
+
+## Adapter maintenance
+
+Social platforms frequently change their DOM. X and Reddit selectors are isolated in `src/platforms/`; validate them against the current sites before release. Facebook and LinkedIn deliberately return no submission candidate until tested implementations are added. The current MVP covers pointer-click submission of public text posts/comments only—not keyboard shortcuts, images, video, audio, private messages, or editing existing posts.
+
+## Production checklist
+
+- Replace or remove every unreviewed reminder after scholarly verification.
+- Add extension icons and a restrictive Content Security Policy.
+- Replace broad host permissions with optional/requested host permissions if product UX allows.
+- Add Playwright fixtures for each supported platform and test selector drift.
+- Conduct privacy, threat-model, accessibility, and Chrome Web Store policy reviews.
