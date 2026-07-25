@@ -34,15 +34,21 @@ export function isReminderId(id: unknown): id is string {
 export function getReminderCandidates(
   category?: PageCategory,
   themes: ReminderTheme[] = [],
-  limit = 36
+  limit = 36,
+  allowedIds: string[] = []
 ): ReminderCandidate[] {
   const preferredThemes = [...new Set([
     ...themes,
     ...(category ? CATEGORY_THEME_PRIORITIES[category] : [])
   ])];
-  const categoryMatches = category
-    ? reminders.filter((item) => item.categories.includes(category))
-    : reminders;
+  const explicitlyAllowed = allowedIds.length
+    ? reminders.filter((item) => allowedIds.includes(item.id))
+    : [];
+  const categoryMatches = explicitlyAllowed.length
+    ? explicitlyAllowed
+    : category
+      ? reminders.filter((item) => item.categories.includes(category))
+      : reminders;
   const pool = categoryMatches.length >= Math.min(limit, 8) ? categoryMatches : reminders;
   const scored = pool.map((item) => ({
     item,

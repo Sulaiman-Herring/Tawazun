@@ -21,6 +21,7 @@ A Chrome Manifest V3 extension that provides contextual, locally curated Islamic
 - Uses a 200-record local hadith database; AI sees only prefiltered IDs/themes/categories and can select a record but never generate or alter its text.
 - Uses URL-first profiles for common sites; unknown sites contribute only the title, description, and about 110 meaningful visible words.
 - Enforces category-specific reminder goals (for example moderation for entertainment and guarding speech/privacy for social media) before GPT chooses a local record ID.
+- Supports optional PIN-protected parental controls; the PIN is PBKDF2-hashed with a random salt and never stored as plaintext.
 
 ## Setup
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
-import { getSettings, saveSettings } from "../lib/storage";
+import {
+  disableParentalControl, enableParentalControl, getSettings,
+  isParentalControlEnabled, saveSettings
+} from "../lib/storage";
 import type { Settings } from "../types";
+import { PinGate } from "../components/PinGate";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>();
@@ -8,14 +12,26 @@ export function App() {
   const [saved, setSaved] = useState(false);
   const [customHours, setCustomHours] = useState("24");
   const [showCustomInput, setShowCustomInput] = useState(false);
-  useEffect(() => { void getSettings().then(setSettings); }, []);
+  const [parentalEnabled, setParentalEnabled] = useState<boolean>();
+  const [unlocked, setUnlocked] = useState(false);
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [disablePin, setDisablePin] = useState("");
+  const [pinMessage, setPinMessage] = useState("");
+  useEffect(() => {
+    void getSettings().then(setSettings);
+    void isParentalControlEnabled().then((enabled) => {
+      setParentalEnabled(enabled);
+      setUnlocked(!enabled);
+    });
+  }, []);
   useEffect(() => {
     if (!settings) return;
     const isPreset = [0.5, 1, 2, 6].includes(settings.reminderIntervalHours);
     setCustomHours(isPreset ? "24" : String(settings.reminderIntervalHours));
     setShowCustomInput(!isPreset);
   }, [settings]);
-  if (!settings) return <main className="p-8">Loading…</main>;
+  if (!settings || parentalEnabled === undefined) return <main className="p-8">Loading…</main>;
   const persist = async (next: Settings) => {
     setSettings(next); setSaved(false); await saveSettings(next); setSaved(true);
     window.setTimeout(() => setSaved(false), 1500);
@@ -36,6 +52,42 @@ export function App() {
     if (clean && !settings.excludedDomains.includes(clean)) void persist({ ...settings, excludedDomains: [...settings.excludedDomains, clean] });
     setDomain("");
   };
+  const createPin = async () => {
+    setPinMessage("");
+    if (!/^\d{4,12}$/.test(newPin)) {
+      setPinMessage("Use a PIN containing 4–12 digits.");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinMessage("The PINs do not match.");
+      return;
+    }
+    await enableParentalControl(newPin);
+    setNewPin("");
+    setConfirmPin("");
+    setParentalEnabled(true);
+    setUnlocked(false);
+  };
+  const removePin = async () => {
+    setPinMessage("");
+    if (!await disableParentalControl(disablePin)) {
+      setPinMessage("Incorrect PIN.");
+      return;
+    }
+    setDisablePin("");
+    setParentalEnabled(false);
+    setUnlocked(true);
+    setPinMessage("Parental controls disabled.");
+  };
+  if (parentalEnabled && !unlocked) {
+    return (
+      <main className="mx-auto max-w-3xl p-6 md:p-10">
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Mindful Web</p>
+        <h1 className="mb-8 mt-2 text-4xl font-bold text-evergreen">Settings & privacy</h1>
+        <PinGate onUnlock={() => setUnlocked(true)} />
+      </main>
+    );
+  }
   return (
     <main className="mx-auto max-w-3xl p-6 md:p-10">
       <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Mindful Web</p>
@@ -63,6 +115,24 @@ export function App() {
           <p className="mb-4 text-sm text-stone-500">Mindful Web will not read page context or intercept posts on these sites.</p>
           <div className="flex gap-2"><input className="field" placeholder="example.com" value={domain} onChange={(e) => setDomain(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addDomain(); }} /><button className="button" onClick={addDomain}>Add</button></div>
           <ul className="mt-4 space-y-2">{settings.excludedDomains.map((item) => <li className="flex items-center justify-between rounded-xl bg-stone-100 px-3 py-2" key={item}><span>{item}</span><button className="text-sm font-semibold text-red-700" onClick={() => void persist({ ...settings, excludedDomains: settings.excludedDomains.filter((d) => d !== item) })}>Remove</button></li>)}</ul>
+        </section>
+        <section className="panel space-y-4">
+          <h2 className="text-xl font-bold">Parental controls</h2>
+          {!parentalEnabled ? <>
+            <p className="text-sm text-stone-600">Create a PIN to require unlocking before any setting can be changed.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input className="field" type="password" inputMode="numeric" placeholder="Create PIN (4–12 digits)" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 12))} />
+              <input className="field" type="password" inputMode="numeric" placeholder="Confirm PIN" value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, "").slice(0, 12))} />
+            </div>
+            <button className="button" onClick={() => void createPin()}>Enable parental controls</button>
+          </> : <>
+            <p className="text-sm text-stone-600">Settings are unlocked only for this page session. Enter the current PIN again to disable parental controls.</p>
+            <div className="flex gap-2">
+              <input className="field" type="password" inputMode="numeric" placeholder="Current PIN" value={disablePin} onChange={(event) => setDisablePin(event.target.value.replace(/\D/g, "").slice(0, 12))} />
+              <button className="rounded-xl bg-red-700 px-4 py-2.5 font-semibold text-white" onClick={() => void removePin()}>Disable</button>
+            </div>
+          </>}
+          {pinMessage && <p className="m-0 text-sm font-semibold text-amber-800">{pinMessage}</p>}
         </section>
         <section className="panel text-sm text-stone-600"><h2 className="mb-2 text-xl font-bold text-slate-900">Privacy boundaries</h2><p>No browsing history or submitted drafts are stored. Password, payment, and banking pages are excluded. Email addresses, phone numbers, long numeric identifiers, and obvious personal identifiers are redacted before proxy requests.</p><p className="mt-3">This tool offers reflective and suggestive prompts only. It does not issue religious rulings or decide whether conduct is halal or haram.</p></section>
       </div>

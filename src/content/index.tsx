@@ -4,7 +4,7 @@ import { extractPageContext } from "./pageContext";
 import { getKnownSiteProfile } from "./siteContext";
 import { contentStyles } from "./styles";
 import { installPostInterceptor } from "./postInterceptor";
-import { getSettings, excludeDomain, markShown, wasRecentlyShown } from "../lib/storage";
+import { getSettings, excludeDomain, isParentalControlEnabled, markShown, wasRecentlyShown } from "../lib/storage";
 import { hasSensitiveInput, isDomainExcluded } from "../lib/domainExclusions";
 import { getReminderById, getReminderCandidates, selectReminder } from "../lib/reminders";
 import { redactSensitiveData } from "../lib/redaction";
@@ -22,6 +22,7 @@ void initialize();
 
 async function initialize() {
   const settings = await getSettings();
+  const parentalControlEnabled = await isParentalControlEnabled();
   if (!settings.enabled || isDomainExcluded(new URL(location.href), settings)) return;
 
   const host = document.createElement("div");
@@ -59,19 +60,24 @@ async function initialize() {
       selectedId = await selectReminderIdForPage(
         context,
         category,
-        getReminderCandidates(category, siteProfile?.themes ?? [])
+        getReminderCandidates(category, siteProfile?.themes ?? [], 36, siteProfile?.reminderIds ?? [])
       );
     } catch {
       // Fall back to a local category match when the proxy is unavailable.
     }
   }
-  const localBestId = getReminderCandidates(category, siteProfile?.themes ?? [], 1)[0]?.id;
+  const localBestId = getReminderCandidates(
+    category,
+    siteProfile?.themes ?? [],
+    1,
+    siteProfile?.reminderIds ?? []
+  )[0]?.id;
   const reminder = getReminderById(selectedId) ?? getReminderById(localBestId) ?? selectReminder(category);
   await markShown(location.hostname);
   root.render(<ReminderOverlay
     reminder={reminder}
     onDismiss={() => root.render(null)}
-    onDisable={() => {
+    onDisable={parentalControlEnabled ? undefined : () => {
       void excludeDomain(location.hostname);
       root.render(null);
     }}
@@ -96,6 +102,5 @@ function showForcedReminder() {
   root.render(<ReminderOverlay
     reminder={selectReminder("Other")}
     onDismiss={close}
-    onDisable={close}
   />);
 }

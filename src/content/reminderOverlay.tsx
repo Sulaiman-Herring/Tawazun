@@ -4,7 +4,7 @@ import { ReminderCard } from "../components/ReminderCard";
 export function ReminderOverlay({ reminder, onDismiss, onDisable }: {
   reminder: Reminder;
   onDismiss: () => void;
-  onDisable: () => void;
+  onDisable?: () => void;
 }) {
   return (
     <aside className="mw-overlay" role="status">
@@ -17,7 +17,7 @@ export function ReminderOverlay({ reminder, onDismiss, onDisable }: {
       </div>
       <ReminderCard reminder={reminder} />
       <div className="mw-actions">
-        <button className="mw-link" onClick={onDisable}>Do not show again on this site</button>
+        {onDisable && <button className="mw-link" onClick={onDisable}>Do not show again on this site</button>}
         <button className="mw-btn primary" onClick={onDismiss}>Dismiss</button>
       </div>
     </aside>

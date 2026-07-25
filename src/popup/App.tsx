@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
-import { getAiUsedStatus, getSettings, saveSettings } from "../lib/storage";
+import { getAiUsedStatus, getSettings, isParentalControlEnabled, saveSettings } from "../lib/storage";
 import type { Settings } from "../types";
+import { PinGate } from "../components/PinGate";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>();
   const [forceStatus, setForceStatus] = useState("");
   const [aiUsed, setAiUsed] = useState(false);
+  const [parentalEnabled, setParentalEnabled] = useState<boolean>();
+  const [unlocked, setUnlocked] = useState(false);
   useEffect(() => {
     void getSettings().then(setSettings);
     void getAiUsedStatus().then(setAiUsed);
+    void isParentalControlEnabled().then((enabled) => {
+      setParentalEnabled(enabled);
+      setUnlocked(!enabled);
+    });
   }, []);
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
@@ -31,7 +38,9 @@ export function App() {
   return (
     <main className="w-[340px] p-5">
       <header className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Mindful Web</p><h1 className="mt-1 text-2xl font-bold text-evergreen">A gentler internet.</h1></header>
-      {!settings ? <p>Loading…</p> : <div className="space-y-3">
+      {!settings || parentalEnabled === undefined ? <p>Loading…</p>
+        : parentalEnabled && !unlocked ? <PinGate compact onUnlock={() => setUnlocked(true)} />
+        : <div className="space-y-3">
         <label className="panel flex items-center justify-between">
           <span><strong className="block">Extension enabled</strong><small className="text-stone-500">Reminders and posting pause</small></span>
           <input className="toggle" type="checkbox" checked={settings.enabled} onChange={(e) => void update({ enabled: e.target.checked })} />

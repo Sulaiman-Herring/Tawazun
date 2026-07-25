@@ -9,6 +9,7 @@ import { analyzeDraft, respectfulRewrite } from "../lib/aiClient";
 import { redactSensitiveData } from "../lib/redaction";
 import { getReminderById, getReminderCandidates, selectReminder } from "../lib/reminders";
 import { setAiUsedStatus } from "../lib/storage";
+import { SOCIAL_POST_REMINDER_IDS } from "./siteContext";
 import type { AnalysisResult } from "../types";
 
 const adapters = [xAdapter, redditAdapter, facebookAdapter, linkedinAdapter];
@@ -57,7 +58,12 @@ export function installPostInterceptor(root: Root): () => void {
       const redactedDraft = redactSensitiveData(candidate.text);
       const proxyConfigured = Boolean(import.meta.env.VITE_AI_PROXY_URL);
       await setAiUsedStatus(proxyConfigured);
-      const candidates = getReminderCandidates("Social Media", ["guarding_speech", "social_media", "patience"]);
+      const candidates = getReminderCandidates(
+        "Social Media",
+        ["guarding_speech", "social_media", "patience"],
+        36,
+        SOCIAL_POST_REMINDER_IDS
+      );
       const result: AnalysisResult = await analyzeDraft(redactedDraft, candidates);
 
       if (result.risk === "low") {
