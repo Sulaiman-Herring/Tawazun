@@ -20,22 +20,39 @@ export function validateAnalysis(value: unknown): AnalysisResult {
 }
 
 export function respectfulRewrite(text: string): string {
-  const cleaned = text
-    .replace(/\b(idiot|stupid|moron|loser|shut up|obviously)\b/gi, "")
-    .replace(/\b(everyone knows|you always|you never)\b/gi, "from my perspective")
-    .replace(/!{2,}/g, ".")
-    .replace(/\s+([,.!?])/g, "$1")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-  if (!cleaned) return "I want to express this respectfully. Could we discuss the issue without making it personal?";
-  const softened = cleaned.replace(/^(you are|you're)\s+/i, "I feel this comes across as ");
-  return `${softened.charAt(0).toUpperCase()}${softened.slice(1)}`;
+  const value = text.trim();
+  if (hasThreat(value)) {
+    return "I am very upset about this, so I am going to step back and respond when I can express myself calmly.";
+  }
+  if (hasDirectedInsult(value)) {
+    return "I strongly disagree, but I would like to discuss the issue without making it personal.";
+  }
+  if (/\byou\s+(?:always|never)\b/i.test(value)) {
+    return "I feel frustrated by what happened. Could we discuss it and try to understand each other’s perspective?";
+  }
+  if (/\b(?:everyone knows|obviously|clearly)\b/i.test(value)) {
+    const claim = value
+      .replace(/\b(?:everyone knows(?: that)?|obviously|clearly)\b[,:]?\s*/i, "")
+      .replace(/!{2,}/g, ".")
+      .trim();
+    return claim
+      ? `From my perspective, ${lowercaseFirst(claim)}`
+      : "From my perspective, this deserves a calmer and more careful discussion.";
+  }
+  if (/\bshut up\b/i.test(value)) {
+    return "I need a moment to pause. I would like us to continue this conversation respectfully.";
+  }
+  return "I want to express my concern respectfully and focus on the issue rather than the person.";
 }
 
 function mockAnalyze(text: string): AnalysisResult {
-  const lowered = text.toLowerCase();
-  const high = /\b(hate|kill|idiot|stupid|moron|dox|address is|phone number|go die)\b/.test(lowered);
-  const medium = /!{2,}|\b(always|never|everyone knows|obviously|loser|shut up|rumor|allegedly)\b/.test(lowered);
+  const high = hasThreat(text) || hasDirectedInsult(text) || hasPrivateExposure(text);
+  const medium = !high && (
+    /\byou\s+(?:always|never)\b/i.test(text)
+    || /\bshut up\b/i.test(text)
+    || /\b(?:everyone knows|obviously|clearly)\b/i.test(text)
+    || /!{3,}/.test(text)
+  );
   return {
     risk: high ? "high" : medium ? "medium" : "low",
     reason: high
@@ -46,6 +63,27 @@ function mockAnalyze(text: string): AnalysisResult {
     better_version: high || medium ? respectfulRewrite(text) : undefined,
     relevant_theme: high ? "guarding_speech" : medium ? "patience" : "guarding_speech"
   };
+}
+
+function hasDirectedInsult(text: string): boolean {
+  // Require a person-directed construction. Descriptions such as “this car is
+  // beautifully stupid” are opinions about objects and should not be treated as
+  // harassment merely because they contain a negative adjective.
+  return /\b(?:you(?:'re| are)?|he(?:'s| is)?|she(?:'s| is)?|they(?:'re| are)?|@[a-z0-9_]+)\s+(?:an?\s+)?(?:idiot|stupid|moron|loser|pathetic|worthless)\b/i.test(text)
+    || /\b(?:idiot|moron|loser)\b[,.!]?\s+(?:you|he|she|they)\b/i.test(text);
+}
+
+function hasThreat(text: string): boolean {
+  return /\b(?:i(?:'ll| will| am going to)\s+(?:kill|hurt|find)|go\s+die|you\s+should\s+die)\b/i.test(text);
+}
+
+function hasPrivateExposure(text: string): boolean {
+  return /\b(?:their|his|her|your)\s+(?:home\s+)?(?:address|phone number)\s+is\b/i.test(text)
+    || /\b(?:dox|doxx)(?:ing|ed)?\b/i.test(text);
+}
+
+function lowercaseFirst(value: string): string {
+  return `${value.charAt(0).toLowerCase()}${value.slice(1)}`;
 }
 
 export async function analyzeDraft(text: string): Promise<AnalysisResult> {

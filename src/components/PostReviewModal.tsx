@@ -21,7 +21,7 @@ export function PostReviewModal({ result, reminder, onEdit, onCancel, onPost }: 
         <p className="mw-reason">{result.reason}</p>
         {result.better_version && (
           <div className="mw-rewrite">
-            <strong>Possible rewrite</strong>
+            <strong>Suggested rewrite — review before using</strong>
             <p>{result.better_version}</p>
           </div>
         )}

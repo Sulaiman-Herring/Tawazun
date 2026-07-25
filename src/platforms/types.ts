@@ -32,6 +32,31 @@ export function replaceEditableText(editor: HTMLElement, text: string): void {
     editor.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
-  editor.textContent = text;
-  editor.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+
+  // Social composers are usually controlled contenteditable implementations
+  // (Draft.js/Lexical/ProseMirror). Assigning textContent destroys their internal
+  // selection model and can leave Backspace and typing unusable. A selection-based
+  // edit follows the same browser editing path as user input.
+  const selection = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  const inserted = document.execCommand("insertText", false, text);
+  if (!inserted) {
+    range.deleteContents();
+    range.insertNode(document.createTextNode(text));
+  }
+  editor.dispatchEvent(new InputEvent("input", {
+    bubbles: true,
+    inputType: "insertText",
+    data: text
+  }));
+
+  // Leave a collapsed caret at the end so Backspace and continued typing work.
+  const finalRange = document.createRange();
+  finalRange.selectNodeContents(editor);
+  finalRange.collapse(false);
+  selection?.removeAllRanges();
+  selection?.addRange(finalRange);
 }
