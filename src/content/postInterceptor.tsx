@@ -1,73 +1,113 @@
-import { createRoot, type Root } from "react-dom/client";
+import type { Root } from "react-dom/client";
 import { PostReviewModal } from "../components/PostReviewModal";
 import { facebookAdapter } from "../platforms/facebook";
 import { linkedinAdapter } from "../platforms/linkedin";
 import { redditAdapter } from "../platforms/reddit";
 import type { PlatformAdapter, SubmissionCandidate } from "../platforms/types";
 import { xAdapter } from "../platforms/x";
+import { respectfulRewrite } from "../lib/aiClient";
 import { redactSensitiveData } from "../lib/redaction";
 import { selectReminder } from "../lib/reminders";
 import type { AnalysisResult } from "../types";
 
 const adapters = [xAdapter, redditAdapter, facebookAdapter, linkedinAdapter];
+type Phase = "idle" | "analyzing" | "review";
 
 export function installPostInterceptor(root: Root): () => void {
   const adapter = adapters.find((item) => item.matches(location.hostname));
   if (!adapter) return () => undefined;
-  const bypass = new WeakSet<HTMLElement>();
-  let reviewing = false;
 
-  const handler = async (event: MouseEvent) => {
-    if (reviewing) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+  const bypass = new WeakSet<HTMLElement>();
+  let phase: Phase = "idle";
+
+  const intercept = (event: Event, candidate: SubmissionCandidate | null) => {
+    if (phase !== "idle") {
+      // Keep the page frozen during analysis/review while allowing controls inside
+      // the extension's own closed Shadow DOM to receive their click.
+      const fromExtension = event.composedPath().some(
+        (item) => item instanceof HTMLElement && item.id === "mindful-web-host"
+      );
+      if (!fromExtension) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
       return;
     }
-    const candidate = adapter.getCandidate(event);
-    if (!candidate || bypass.has(candidate.trigger)) {
-      if (candidate) bypass.delete(candidate.trigger);
+    if (!candidate) return;
+    if (bypass.has(candidate.trigger)) {
+      bypass.delete(candidate.trigger);
       return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    reviewing = true;
+    void analyze(candidate);
+  };
+
+  const pointerHandler = (event: MouseEvent) => intercept(event, adapter.getCandidate(event));
+  const submitHandler = (event: SubmitEvent) => intercept(event, adapter.getCandidate(event));
+  const keyboardHandler = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !adapter.getKeyboardCandidate) return;
+    intercept(event, adapter.getKeyboardCandidate(event.target as HTMLElement));
+  };
+
+  async function analyze(candidate: SubmissionCandidate) {
+    phase = "analyzing";
     try {
+      const redactedDraft = redactSensitiveData(candidate.text);
       const result = await chrome.runtime.sendMessage({
         type: "ANALYZE_DRAFT",
-        text: redactSensitiveData(candidate.text)
+        text: redactedDraft
       }) as AnalysisResult;
+
       if (result.risk === "low") {
-        replay(adapter, candidate, bypass);
+        phase = "idle";
+        replay(adapter!, candidate, bypass);
         return;
       }
+
+      // Never put redaction placeholders back into the user's composer.
+      if (!result.better_version?.trim() || /\[(?:EMAIL|PHONE|NUMBER|IDENTIFIER) REDACTED\]/.test(result.better_version)) {
+        result.better_version = respectfulRewrite(candidate.text);
+      }
+      phase = "review";
       root.render(<PostReviewModal
         result={result}
         reminder={selectReminder(undefined, result.relevant_theme)}
         onEdit={(rewrite) => {
-          if (rewrite) adapter.setText(candidate.editor, rewrite);
+          adapter!.setText(candidate.editor, rewrite ?? respectfulRewrite(candidate.text));
           close();
           candidate.editor.focus();
         }}
         onCancel={close}
-        onPost={() => { close(); replay(adapter, candidate, bypass); }}
+        onPost={() => {
+          close();
+          replay(adapter!, candidate, bypass);
+        }}
       />);
     } catch {
-      replay(adapter, candidate, bypass);
-    } finally {
-      if (!document.querySelector("#mindful-web-root")) reviewing = false;
+      // Fail open: an unavailable analyzer must never permanently block posting.
+      phase = "idle";
+      replay(adapter!, candidate, bypass);
     }
 
     function close() {
       root.render(null);
-      reviewing = false;
+      phase = "idle";
     }
+  }
+
+  document.addEventListener("click", pointerHandler, true);
+  document.addEventListener("submit", submitHandler, true);
+  document.addEventListener("keydown", keyboardHandler, true);
+  return () => {
+    document.removeEventListener("click", pointerHandler, true);
+    document.removeEventListener("submit", submitHandler, true);
+    document.removeEventListener("keydown", keyboardHandler, true);
   };
-  document.addEventListener("click", handler, true);
-  return () => document.removeEventListener("click", handler, true);
 }
 
 function replay(adapter: PlatformAdapter, candidate: SubmissionCandidate, bypass: WeakSet<HTMLElement>) {
   bypass.add(candidate.trigger);
-  candidate.trigger.click();
-  queueMicrotask(() => bypass.delete(candidate.trigger));
+  adapter.submit(candidate);
+  window.setTimeout(() => bypass.delete(candidate.trigger), 1000);
 }

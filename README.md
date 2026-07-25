@@ -10,7 +10,8 @@ A Chrome Manifest V3 extension that provides contextual, locally curated Islamic
 - Classifies pages locally into one of nine fixed categories and selects only from local reminder data.
 - Shows at most one dismissible reminder per domain in the configured interval.
 - Excludes browser/extension pages, configured sites, banking/payment pages, and pages with password/payment inputs.
-- Intercepts text submissions on X and Reddit; Facebook and LinkedIn adapters are explicit non-intercepting starters.
+- Intercepts click, form-submit, and Ctrl/Cmd+Enter text submissions on X and Reddit; Facebook and LinkedIn adapters are explicit non-intercepting starters.
+- Produces a respectful rewrite for every medium/high-risk draft and lets the user place it back into the composer for editing.
 - Uses a deterministic local mock analyzer when no proxy is configured.
 - Validates proxy results against fixed risk levels and approved local themes.
 - Redacts email addresses, phone numbers, card-like numbers, and SSNs.

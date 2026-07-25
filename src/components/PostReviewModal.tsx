@@ -28,7 +28,7 @@ export function PostReviewModal({ result, reminder, onEdit, onCancel, onPost }: 
         <ReminderCard reminder={reminder} compact />
         <p className="mw-note">This is a reflective aid, not a religious ruling. You always choose what to post.</p>
         <div className="mw-actions">
-          <button className="mw-btn secondary" onClick={() => onEdit(result.better_version)}>Edit</button>
+          <button className="mw-btn secondary" onClick={() => onEdit(result.better_version)}>Use rewrite & edit</button>
           <button className="mw-btn secondary" onClick={onCancel}>Cancel</button>
           <button className="mw-btn primary" onClick={onPost}>Post anyway</button>
         </div>

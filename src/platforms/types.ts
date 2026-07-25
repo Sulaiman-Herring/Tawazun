@@ -8,8 +8,15 @@ export interface PlatformAdapter {
   id: "x" | "reddit" | "facebook" | "linkedin";
   matches(hostname: string): boolean;
   getCandidate(event: Event): SubmissionCandidate | null;
+  getKeyboardCandidate?(editor: HTMLElement): SubmissionCandidate | null;
   setText(editor: HTMLElement, text: string): void;
   submit(candidate: SubmissionCandidate): void;
+}
+
+export function isTextEditor(element: Element | null): element is HTMLElement {
+  return element instanceof HTMLElement && element.matches(
+    "textarea,[contenteditable='true'],[role='textbox']"
+  );
 }
 
 export function editableText(editor: HTMLElement): string {

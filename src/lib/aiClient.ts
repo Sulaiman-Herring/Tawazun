@@ -19,10 +19,23 @@ export function validateAnalysis(value: unknown): AnalysisResult {
   return item as unknown as AnalysisResult;
 }
 
+export function respectfulRewrite(text: string): string {
+  const cleaned = text
+    .replace(/\b(idiot|stupid|moron|loser|shut up|obviously)\b/gi, "")
+    .replace(/\b(everyone knows|you always|you never)\b/gi, "from my perspective")
+    .replace(/!{2,}/g, ".")
+    .replace(/\s+([,.!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (!cleaned) return "I want to express this respectfully. Could we discuss the issue without making it personal?";
+  const softened = cleaned.replace(/^(you are|you're)\s+/i, "I feel this comes across as ");
+  return `${softened.charAt(0).toUpperCase()}${softened.slice(1)}`;
+}
+
 function mockAnalyze(text: string): AnalysisResult {
   const lowered = text.toLowerCase();
-  const high = /\b(hate|kill|idiot|stupid|dox|address is|phone number)\b/.test(lowered);
-  const medium = /!{2,}|\b(always|never|everyone knows|obviously|loser|shut up)\b/.test(lowered);
+  const high = /\b(hate|kill|idiot|stupid|moron|dox|address is|phone number|go die)\b/.test(lowered);
+  const medium = /!{2,}|\b(always|never|everyone knows|obviously|loser|shut up|rumor|allegedly)\b/.test(lowered);
   return {
     risk: high ? "high" : medium ? "medium" : "low",
     reason: high
@@ -30,49 +43,27 @@ function mockAnalyze(text: string): AnalysisResult {
       : medium
         ? "The tone may read as heated or overly absolute."
         : "No strong speech or privacy risks were detected by the local mock.",
-    better_version: high || medium ? text.replace(/!+/g, ".").replace(/\b(obviously|idiot|stupid|loser)\b/gi, "").trim() : undefined,
+    better_version: high || medium ? respectfulRewrite(text) : undefined,
     relevant_theme: high ? "guarding_speech" : medium ? "patience" : "guarding_speech"
   };
 }
 
 export async function analyzeDraft(text: string): Promise<AnalysisResult> {
   const endpoint = import.meta.env.VITE_AI_PROXY_URL as string | undefined;
-  const apiKey = import.meta.env.VITE_AI_API_KEY as string | undefined;
-
-  if (!endpoint && !apiKey) return mockAnalyze(text);
-
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
-
-  const response = await fetch(endpoint ?? "https://api.openai.com/v1/chat/completions", {
+  if (!endpoint) return mockAnalyze(text);
+  const response = await fetch(endpoint, {
     method: "POST",
-    headers,
-    body: JSON.stringify({
-      model: "gpt-3.5-turbo",
-      messages: [{
-        role: "system",
-        content: "You classify draft text for speech risk and return JSON with fields risk, reason, better_version, relevant_theme. Use only the allowed themes: guarding_speech, social_media, seeking_knowledge, moderation, honesty, patience, privacy, humility, stewardship."
-      }, {
-        role: "user",
-        content: text
-      }],
-      temperature: 0.2
-    })
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task: "speech_risk", text })
   });
 
   if (!response.ok) throw new Error("Analysis service unavailable");
 
-  const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-  const content = data.choices?.[0]?.message?.content ?? "{}";
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    parsed = { risk: "low", reason: "Unable to parse AI response.", relevant_theme: "guarding_speech" };
+  const result = validateAnalysis(await response.json());
+  if (result.risk !== "low" && !result.better_version?.trim()) {
+    result.better_version = respectfulRewrite(text);
   }
-
-  return validateAnalysis(parsed);
+  return result;
 }
 
 export async function classifyPage(context: PageContext): Promise<PageCategory> {
