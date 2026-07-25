@@ -40,6 +40,11 @@ npm run dev
 5. Select this project's `dist` directory.
 6. Pin **Mindful Web** if desired. Reload the extension after rebuilding.
 
+The root `manifest.json` is the readable source manifest. Vite/CRXJS processes its
+TypeScript entry points and emits the browser-ready `dist/manifest.json`. Load
+`dist`, not the repository root, because Chrome cannot execute the uncompiled
+TypeScript source files directly.
+
 ## Optional secure AI proxy
 
 Copy `.env.example` to `.env.local` and set `VITE_AI_PROXY_URL` to an HTTPS endpoint you control. Never put a model-provider API key in extension code or a `VITE_` variable. The service receives:
