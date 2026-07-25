@@ -6,11 +6,28 @@ export function App() {
   const [settings, setSettings] = useState<Settings>();
   const [domain, setDomain] = useState("");
   const [saved, setSaved] = useState(false);
+  const [customHours, setCustomHours] = useState("24");
   useEffect(() => { void getSettings().then(setSettings); }, []);
+  useEffect(() => {
+    if (!settings) return;
+    const isPreset = [0.5, 1, 2, 6].includes(settings.reminderIntervalHours);
+    setCustomHours(isPreset ? "24" : String(settings.reminderIntervalHours));
+  }, [settings]);
   if (!settings) return <main className="p-8">Loading…</main>;
   const persist = async (next: Settings) => {
     setSettings(next); setSaved(false); await saveSettings(next); setSaved(true);
     window.setTimeout(() => setSaved(false), 1500);
+  };
+  const persistReminderInterval = async (hours: number) => {
+    const normalized = Math.min(24, Math.max(0.5, hours));
+    await persist({ ...settings, reminderIntervalHours: normalized });
+  };
+  const applyCustomInterval = async (rawValue: string) => {
+    const parsed = Number(rawValue);
+    if (Number.isNaN(parsed)) return;
+    const normalized = Math.min(24, Math.max(0.5, parsed));
+    setCustomHours(String(normalized));
+    await persistReminderInterval(normalized);
   };
   const addDomain = () => {
     const clean = domain.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
@@ -28,7 +45,14 @@ export function App() {
           <label className="flex items-center justify-between"><span><strong className="block">Extension enabled</strong><small className="text-stone-500">Master switch</small></span><input className="toggle" type="checkbox" checked={settings.enabled} onChange={(e) => void persist({ ...settings, enabled: e.target.checked })} /></label>
           <label className="flex items-center justify-between"><span><strong className="block">AI analysis</strong><small className="text-stone-500">Disable to turn off draft analysis</small></span><input className="toggle" type="checkbox" checked={settings.aiEnabled} onChange={(e) => void persist({ ...settings, aiEnabled: e.target.checked })} /></label>
           <label className="flex items-center justify-between"><span><strong className="block">Developer mode</strong><small className="text-stone-500">Adds a force-reminder control to the popup</small></span><input className="toggle" type="checkbox" checked={settings.developerMode} onChange={(e) => void persist({ ...settings, developerMode: e.target.checked })} /></label>
-          <label className="block"><span className="mb-2 block font-semibold">Reminder interval per domain</span><select className="field" value={settings.reminderIntervalHours} onChange={(e) => void persist({ ...settings, reminderIntervalHours: Number(e.target.value) })}><option value={1}>1 hour</option><option value={6}>6 hours</option><option value={24}>24 hours</option><option value={168}>7 days</option></select></label>
+          <label className="block"><span className="mb-2 block font-semibold">Reminder interval per domain</span><select className="field" value={[0.5, 1, 2, 6].includes(settings.reminderIntervalHours) ? String(settings.reminderIntervalHours) : "custom"} onChange={(e) => {
+            if (e.target.value === "custom") {
+              void applyCustomInterval(customHours);
+              return;
+            }
+            void persistReminderInterval(Number(e.target.value));
+          }}><option value={0.5}>30 minutes</option><option value={1}>1 hour</option><option value={2}>2 hours</option><option value={6}>6 hours</option><option value="custom">Custom</option></select></label>
+          <label className="block"><span className="mb-2 block text-sm font-semibold text-stone-600">Custom interval (hours, max 24)</span><input className="field" type="number" min="0.5" max="24" step="0.5" value={customHours} onChange={(e) => setCustomHours(e.target.value)} onBlur={() => void applyCustomInterval(customHours)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCustomInterval(customHours); } }} /></label>
         </section>
         <section className="panel">
           <h2 className="text-xl font-bold">Excluded domains</h2>
