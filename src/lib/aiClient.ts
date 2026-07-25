@@ -37,14 +37,42 @@ function mockAnalyze(text: string): AnalysisResult {
 
 export async function analyzeDraft(text: string): Promise<AnalysisResult> {
   const endpoint = import.meta.env.VITE_AI_PROXY_URL as string | undefined;
-  if (!endpoint) return mockAnalyze(text);
-  const response = await fetch(endpoint, {
+  const apiKey = import.meta.env.VITE_AI_API_KEY as string | undefined;
+
+  if (!endpoint && !apiKey) return mockAnalyze(text);
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+  const response = await fetch(endpoint ?? "https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ task: "speech_risk", text })
+    headers,
+    body: JSON.stringify({
+      model: "gpt-3.5-turbo",
+      messages: [{
+        role: "system",
+        content: "You classify draft text for speech risk and return JSON with fields risk, reason, better_version, relevant_theme. Use only the allowed themes: guarding_speech, social_media, seeking_knowledge, moderation, honesty, patience, privacy, humility, stewardship."
+      }, {
+        role: "user",
+        content: text
+      }],
+      temperature: 0.2
+    })
   });
+
   if (!response.ok) throw new Error("Analysis service unavailable");
-  return validateAnalysis(await response.json());
+
+  const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+  const content = data.choices?.[0]?.message?.content ?? "{}";
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    parsed = { risk: "low", reason: "Unable to parse AI response.", relevant_theme: "guarding_speech" };
+  }
+
+  return validateAnalysis(parsed);
 }
 
 export async function classifyPage(context: PageContext): Promise<PageCategory> {
