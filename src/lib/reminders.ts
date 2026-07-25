@@ -3,6 +3,18 @@ import type { PageCategory, Reminder, ReminderCandidate, ReminderTheme } from ".
 
 const reminders = data as Reminder[];
 
+export const CATEGORY_THEME_PRIORITIES: Record<PageCategory, ReminderTheme[]> = {
+  "Social Media": ["guarding_speech", "privacy", "kindness", "humility", "honesty", "patience"],
+  "Entertainment": ["moderation", "stewardship", "intentions", "gratitude"],
+  "Shopping": ["moderation", "stewardship", "gratitude", "generosity", "honesty"],
+  "Education": ["seeking_knowledge", "intentions", "sincerity", "humility", "patience"],
+  "Finance": ["stewardship", "honesty", "justice", "generosity", "moderation"],
+  "Gaming": ["patience", "moderation", "kindness", "guarding_speech", "humility"],
+  "News": ["honesty", "guarding_speech", "justice", "seeking_knowledge", "patience"],
+  "Productivity": ["intentions", "stewardship", "moderation", "sincerity", "patience"],
+  "Other": ["stewardship", "kindness", "moderation", "intentions", "gratitude"]
+};
+
 export function selectReminder(category?: PageCategory, theme?: ReminderTheme): Reminder {
   const candidates = reminders.filter((item) =>
     (theme && item.themes.includes(theme)) || (category && item.categories.includes(category))
@@ -24,11 +36,22 @@ export function getReminderCandidates(
   themes: ReminderTheme[] = [],
   limit = 36
 ): ReminderCandidate[] {
-  const scored = reminders.map((item) => ({
+  const preferredThemes = [...new Set([
+    ...themes,
+    ...(category ? CATEGORY_THEME_PRIORITIES[category] : [])
+  ])];
+  const categoryMatches = category
+    ? reminders.filter((item) => item.categories.includes(category))
+    : reminders;
+  const pool = categoryMatches.length >= Math.min(limit, 8) ? categoryMatches : reminders;
+  const scored = pool.map((item) => ({
     item,
     score:
-      (category && item.categories.includes(category) ? 4 : 0)
-      + item.themes.filter((theme) => themes.includes(theme)).length * 5
+      (category && item.categories.includes(category) ? 20 : 0)
+      + item.themes.reduce((score, theme) => {
+        const index = preferredThemes.indexOf(theme);
+        return score + (index < 0 ? 0 : (preferredThemes.length - index) * 4);
+      }, 0)
       + (item.reviewed ? 1 : 0)
   }));
   return scored

@@ -42,7 +42,21 @@ const selectionInstructions = `Select the single most contextually appropriate
 reminder record from the supplied local candidate catalog. You may use only its ID,
 themes, and categories. Return only a supplied reminder_id. Never generate, quote,
 paraphrase, modify, authenticate, or make claims about a hadith. Do not issue a
-religious ruling or classify a page as halal/haram.`;
+religious ruling or classify a page as halal/haram.
+
+Apply these category goals:
+- Social Media: mindful speech, privacy, kindness, humility, and avoiding harmful claims.
+- Entertainment: moderation of time/attention and responsible stewardship.
+- Shopping: moderation, gratitude, avoiding excess, and responsible spending.
+- Education: seeking knowledge with sincere intentions, humility, and patience.
+- Finance: honesty, justice, stewardship, generosity, and avoiding excess.
+- Gaming: patience, moderation, good conduct, and guarding speech toward other players.
+- News: truthfulness, verification, justice, and restraint before repeating claims.
+- Productivity: sound intentions, stewardship of time, consistency, and balance.
+- Other: use the page purpose to choose stewardship, kindness, moderation, or gratitude.
+
+Prefer the candidate whose themes most directly serve the category goal. Do not
+select a merely generic record when a more directly relevant candidate exists.`;
 
 const server = createServer(async (request, response) => {
   applyCors(request, response);
