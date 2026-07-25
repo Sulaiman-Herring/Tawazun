@@ -53,7 +53,23 @@ TypeScript source files directly.
 
 ## Optional secure AI proxy
 
-Copy `.env.example` to `.env.local` and set `VITE_AI_PROXY_URL` to an HTTPS endpoint you control. Never put a model-provider API key in extension code or a `VITE_` variable. The service receives:
+The development build is configured to call the included local proxy at
+`http://127.0.0.1:8787/analyze`. Never put a model-provider API key in extension
+code or a `VITE_` variable.
+
+Create a fresh key after revoking any key shared in chat or source control. In a
+new PowerShell window, set it only for that server process and start the proxy:
+
+```powershell
+$env:OPENAI_API_KEY="your-new-key"
+npm run proxy
+```
+
+Keep that terminal running, then build/reload the extension in a second terminal.
+The proxy uses `gpt-5.6` by default; override it server-side with
+`$env:OPENAI_MODEL="another-compatible-model"` if needed.
+
+The service receives:
 
 ```json
 { "task": "speech_risk", "text": "redacted draft only" }
@@ -70,7 +86,10 @@ It must return:
 }
 ```
 
-The proxy should authenticate extension requests, enforce rate limits, avoid logging request bodies, call the model with the prohibited-rulings constraints, and return only the schema above. The extension fails open if analysis is unavailable: it does not permanently block posting.
+The included proxy keeps the key server-side, binds only to localhost, rate-limits
+requests, caps body size, avoids logging drafts, sets `store: false`, uses strict
+Structured Outputs, and applies the prohibited-rulings constraints. The extension
+fails open if analysis is unavailable: it does not permanently block posting.
 
 ## Adapter maintenance
 
