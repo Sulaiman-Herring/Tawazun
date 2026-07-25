@@ -5,9 +5,9 @@ import { contentStyles } from "./styles";
 import { installPostInterceptor } from "./postInterceptor";
 import { getSettings, excludeDomain, markShown, wasRecentlyShown } from "../lib/storage";
 import { hasSensitiveInput, isDomainExcluded } from "../lib/domainExclusions";
-import { selectReminder } from "../lib/reminders";
+import { getReminderById, getReminderCandidates, selectReminder } from "../lib/reminders";
 import { redactSensitiveData } from "../lib/redaction";
-import { classifyPage } from "../lib/aiClient";
+import { classifyPage, selectReminderIdForPage } from "../lib/aiClient";
 import type { PageCategory } from "../types";
 
 chrome.runtime.onMessage.addListener((message: { type?: string }, _sender, sendResponse) => {
@@ -47,7 +47,19 @@ async function initialize() {
   } catch {
     // The local fallback reminder remains useful if classification fails.
   }
-  const reminder = selectReminder(category);
+  let selectedId: string | undefined;
+  if (settings.aiEnabled) {
+    try {
+      selectedId = await selectReminderIdForPage(
+        context,
+        category,
+        getReminderCandidates(category)
+      );
+    } catch {
+      // Fall back to a local category match when the proxy is unavailable.
+    }
+  }
+  const reminder = getReminderById(selectedId) ?? selectReminder(category);
   await markShown(location.hostname);
   root.render(<ReminderOverlay
     reminder={reminder}

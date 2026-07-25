@@ -9,23 +9,12 @@ const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 30;
 const requests = new Map();
 
-const schema = {
-  type: "object",
-  properties: {
-    risk: { type: "string", enum: ["low", "medium", "high"] },
-    reason: { type: "string", maxLength: 500 },
-    better_version: { type: "string", maxLength: 4000 },
-    relevant_theme: {
-      type: "string",
-      enum: [
-        "guarding_speech", "social_media", "seeking_knowledge", "moderation",
-        "honesty", "patience", "privacy", "humility", "stewardship"
-      ]
-    }
-  },
-  required: ["risk", "reason", "better_version", "relevant_theme"],
-  additionalProperties: false
-};
+const allowedThemes = [
+  "guarding_speech", "social_media", "seeking_knowledge", "moderation",
+  "honesty", "patience", "privacy", "humility", "stewardship", "faith",
+  "generosity", "gratitude", "intentions", "justice", "kindness", "modesty",
+  "sincerity", "worship"
+];
 
 const instructions = `You analyze a public social-media draft immediately before posting.
 Evaluate only these risks: directed insults or humiliation, anger-driven language,
@@ -45,7 +34,15 @@ Important calibration:
 - For medium/high, better_version must be a complete, grammatical, natural rewrite
   that preserves the author's core point while removing the risk. Never fabricate
   facts. For low risk, return the original draft unchanged as better_version.
-- Select relevant_theme only from the schema enum.`;
+- Select relevant_theme only from the schema enum.
+- Select reminder_id only from the supplied candidate catalog. Select by meaning;
+  never invent, quote, paraphrase, or modify hadith text.`;
+
+const selectionInstructions = `Select the single most contextually appropriate
+reminder record from the supplied local candidate catalog. You may use only its ID,
+themes, and categories. Return only a supplied reminder_id. Never generate, quote,
+paraphrase, modify, authenticate, or make claims about a hadith. Do not issue a
+religious ruling or classify a page as halal/haram.`;
 
 const server = createServer(async (request, response) => {
   applyCors(request, response);
@@ -72,10 +69,30 @@ const server = createServer(async (request, response) => {
 
   try {
     const body = await readJson(request);
-    if (body.task !== "speech_risk" || typeof body.text !== "string" || !body.text.trim()) {
-      json(response, 400, { error: "Expected a non-empty speech_risk draft." });
+    if (!["speech_risk", "reminder_selection"].includes(body.task)) {
+      json(response, 400, { error: "Unknown analysis task." });
       return;
     }
+    const candidates = sanitizeCandidates(body.candidates);
+    if (candidates.length === 0) {
+      json(response, 400, { error: "A local reminder candidate catalog is required." });
+      return;
+    }
+    if (body.task === "speech_risk" && (typeof body.text !== "string" || !body.text.trim())) {
+      json(response, 400, { error: "Expected a non-empty draft." });
+      return;
+    }
+    if (body.task === "reminder_selection" && (!body.context || typeof body.context !== "object")) {
+      json(response, 400, { error: "Expected page context." });
+      return;
+    }
+    const selectionOnly = body.task === "reminder_selection";
+    const responseSchema = selectionOnly
+      ? reminderSelectionSchema(candidates)
+      : speechReviewSchema(candidates);
+    const modelInput = selectionOnly
+      ? JSON.stringify({ context: body.context, candidates })
+      : JSON.stringify({ draft: body.text.slice(0, 4000), candidates });
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -85,15 +102,15 @@ const server = createServer(async (request, response) => {
       body: JSON.stringify({
         model: MODEL,
         store: false,
-        instructions,
-        input: body.text.slice(0, 4000),
+        instructions: selectionOnly ? selectionInstructions : instructions,
+        input: modelInput,
         max_output_tokens: 600,
         text: {
           format: {
             type: "json_schema",
-            name: "speech_review",
+            name: selectionOnly ? "reminder_selection" : "speech_review",
             strict: true,
-            schema
+            schema: responseSchema
           }
         }
       })
@@ -121,7 +138,9 @@ server.listen(PORT, HOST, () => {
 
 function applyCors(request, response) {
   const origin = request.headers.origin || "";
-  if (origin.startsWith("chrome-extension://") || /^https?:\/\/localhost(?::\d+)?$/.test(origin)) {
+  const allowedPageOrigin = /^https:\/\/(?:[\w-]+\.)?(?:x\.com|twitter\.com|reddit\.com|facebook\.com|linkedin\.com)$/.test(origin);
+  const allowedDevelopmentOrigin = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin);
+  if (origin.startsWith("chrome-extension://") || allowedPageOrigin || allowedDevelopmentOrigin) {
     response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Vary", "Origin");
   }
@@ -154,4 +173,42 @@ function allowRequest(key) {
   }
   existing.count += 1;
   return existing.count <= MAX_REQUESTS_PER_WINDOW;
+}
+
+function sanitizeCandidates(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 40).flatMap((item) => {
+    if (!item || typeof item !== "object" || !/^[a-z0-9][a-z0-9-]{0,79}$/i.test(item.id || "")) return [];
+    const themes = Array.isArray(item.themes)
+      ? item.themes.filter((theme) => allowedThemes.includes(theme)).slice(0, 8)
+      : [];
+    const categories = Array.isArray(item.categories)
+      ? item.categories.filter((category) => typeof category === "string").slice(0, 4)
+      : [];
+    return [{ id: item.id, themes, categories }];
+  });
+}
+
+function reminderSelectionSchema(candidates) {
+  return {
+    type: "object",
+    properties: { reminder_id: { type: "string", enum: candidates.map((item) => item.id) } },
+    required: ["reminder_id"],
+    additionalProperties: false
+  };
+}
+
+function speechReviewSchema(candidates) {
+  return {
+    type: "object",
+    properties: {
+      risk: { type: "string", enum: ["low", "medium", "high"] },
+      reason: { type: "string", maxLength: 500 },
+      better_version: { type: "string", maxLength: 4000 },
+      relevant_theme: { type: "string", enum: allowedThemes },
+      reminder_id: { type: "string", enum: candidates.map((item) => item.id) }
+    },
+    required: ["risk", "reason", "better_version", "relevant_theme", "reminder_id"],
+    additionalProperties: false
+  };
 }

@@ -1,8 +1,11 @@
-import type { AnalysisResult, PageCategory, PageContext, ReminderTheme } from "../types";
+import type { AnalysisResult, PageCategory, PageContext, ReminderCandidate, ReminderTheme } from "../types";
+import { isReminderId } from "./reminders";
 
 const APPROVED_THEMES: ReminderTheme[] = [
   "guarding_speech", "social_media", "seeking_knowledge", "moderation",
-  "honesty", "patience", "privacy", "humility", "stewardship"
+  "honesty", "patience", "privacy", "humility", "stewardship", "faith",
+  "generosity", "gratitude", "intentions", "justice", "kindness", "modesty",
+  "sincerity", "worship"
 ];
 const CATEGORIES: PageCategory[] = [
   "Social Media", "News", "Shopping", "Education", "Entertainment",
@@ -16,6 +19,7 @@ export function validateAnalysis(value: unknown): AnalysisResult {
   if (typeof item.reason !== "string" || item.reason.length > 500) throw new Error("Invalid reason");
   if (!APPROVED_THEMES.includes(item.relevant_theme as ReminderTheme)) throw new Error("Invalid theme");
   if (item.better_version != null && typeof item.better_version !== "string") throw new Error("Invalid rewrite");
+  if (item.reminder_id != null && !isReminderId(item.reminder_id)) throw new Error("Invalid reminder ID");
   return item as unknown as AnalysisResult;
 }
 
@@ -86,13 +90,13 @@ function lowercaseFirst(value: string): string {
   return `${value.charAt(0).toLowerCase()}${value.slice(1)}`;
 }
 
-export async function analyzeDraft(text: string): Promise<AnalysisResult> {
+export async function analyzeDraft(text: string, candidates: ReminderCandidate[] = []): Promise<AnalysisResult> {
   const endpoint = import.meta.env.VITE_AI_PROXY_URL as string | undefined;
   if (!endpoint) return mockAnalyze(text);
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ task: "speech_risk", text })
+    body: JSON.stringify({ task: "speech_risk", text, candidates })
   });
 
   if (!response.ok) throw new Error("Analysis service unavailable");
@@ -102,6 +106,34 @@ export async function analyzeDraft(text: string): Promise<AnalysisResult> {
     result.better_version = respectfulRewrite(text);
   }
   return result;
+}
+
+export async function selectReminderIdForPage(
+  context: PageContext,
+  category: PageCategory,
+  candidates: ReminderCandidate[]
+): Promise<string | undefined> {
+  const endpoint = import.meta.env.VITE_AI_PROXY_URL as string | undefined;
+  if (!endpoint || candidates.length === 0) return undefined;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      task: "reminder_selection",
+      context: {
+        hostname: context.hostname,
+        title: context.title.slice(0, 300),
+        description: context.description.slice(0, 500),
+        text: context.text.slice(0, 1200),
+        category
+      },
+      candidates
+    })
+  });
+  if (!response.ok) throw new Error("Reminder selection service unavailable");
+  const value = await response.json() as { reminder_id?: unknown };
+  return isReminderId(value.reminder_id) && candidates.some((item) => item.id === value.reminder_id)
+    ? value.reminder_id : undefined;
 }
 
 export async function classifyPage(context: PageContext): Promise<PageCategory> {

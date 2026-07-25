@@ -4,7 +4,9 @@ export type PageCategory =
 
 export type ReminderTheme =
   | "guarding_speech" | "social_media" | "seeking_knowledge" | "moderation"
-  | "honesty" | "patience" | "privacy" | "humility" | "stewardship";
+  | "honesty" | "patience" | "privacy" | "humility" | "stewardship"
+  | "faith" | "generosity" | "gratitude" | "intentions" | "justice"
+  | "kindness" | "modesty" | "sincerity" | "worship";
 
 export interface Reminder {
   id: string;
@@ -38,6 +40,13 @@ export interface AnalysisResult {
   reason: string;
   better_version?: string;
   relevant_theme: ReminderTheme;
+  reminder_id?: string;
+}
+
+export interface ReminderCandidate {
+  id: string;
+  themes: ReminderTheme[];
+  categories: PageCategory[];
 }
 
 export type ExtensionMessage =

@@ -18,6 +18,7 @@ A Chrome Manifest V3 extension that provides contextual, locally curated Islamic
 - Redacts email addresses, phone numbers, card-like numbers, and SSNs.
 - Stores settings and reminder timestamps in `chrome.storage.local`; never stores drafts or full history.
 - Includes an opt-in developer mode with a popup button that forces a local reminder on the active tab.
+- Uses a 200-record local hadith database; AI sees only prefiltered IDs/themes/categories and can select a record but never generate or alter its text.
 
 ## Setup
 
@@ -73,7 +74,11 @@ The proxy uses `gpt-5.6` by default; override it server-side with
 The service receives:
 
 ```json
-{ "task": "speech_risk", "text": "redacted draft only" }
+{
+  "task": "speech_risk",
+  "text": "redacted draft only",
+  "candidates": [{ "id": "local-record-id", "themes": ["guarding_speech"], "categories": ["Social Media"] }]
+}
 ```
 
 It must return:
@@ -83,14 +88,21 @@ It must return:
   "risk": "low",
   "reason": "Brief explanation",
   "better_version": "Optional respectful rewrite",
-  "relevant_theme": "guarding_speech"
+  "relevant_theme": "guarding_speech",
+  "reminder_id": "an-id-from-the-supplied-local-candidates"
 }
 ```
 
 The included proxy keeps the key server-side, binds only to localhost, rate-limits
 requests, caps body size, avoids logging drafts, sets `store: false`, uses strict
-Structured Outputs, and applies the prohibited-rulings constraints. The extension
+Structured Outputs, and applies the prohibited-rulings constraints. Its CORS
+allowlist accepts only the supported social platforms, extension pages, and local
+development origins. The extension
 fails open if analysis is unavailable: it does not permanently block posting.
+
+The **AI features** switch in the popup/options page disables both social-post
+analysis and contextual AI reminder selection. When off, the extension makes zero
+proxy/API requests and uses local category matching for browsing reminders.
 
 ### About the inactive service worker label
 

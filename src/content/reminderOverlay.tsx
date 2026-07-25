@@ -9,7 +9,10 @@ export function ReminderOverlay({ reminder, onDismiss, onDisable }: {
   return (
     <aside className="mw-overlay" role="status">
       <div className="mw-row">
-        <div><span className="mw-kicker">A gentle pause</span><h2>Mindful reminder</h2></div>
+        <div>
+          <span className="mw-kicker">Mindful reminder</span>
+          <h2>{formatThemes(reminder.themes)}</h2>
+        </div>
         <button className="mw-icon" onClick={onDismiss} aria-label="Dismiss reminder">×</button>
       </div>
       <ReminderCard reminder={reminder} />
@@ -19,4 +22,14 @@ export function ReminderOverlay({ reminder, onDismiss, onDisable }: {
       </div>
     </aside>
   );
+}
+
+function formatThemes(themes: string[]): string {
+  return themes
+    .slice(0, 2)
+    .map((theme) => theme
+      .split("_")
+      .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+      .join(" "))
+    .join(" · ") || "Reflection";
 }

@@ -37,7 +37,7 @@ export function App() {
           <input className="toggle" type="checkbox" checked={settings.enabled} onChange={(e) => void update({ enabled: e.target.checked })} />
         </label>
         <label className="panel flex items-center justify-between">
-          <span><strong className="block">AI analysis</strong><small className="text-stone-500">Local mock by default</small></span>
+          <span><strong className="block">AI features</strong><small className="text-stone-500">Analysis, rewrites & reminder selection</small></span>
           <input className="toggle" type="checkbox" checked={settings.aiEnabled} onChange={(e) => void update({ aiEnabled: e.target.checked })} />
         </label>
         <label className="panel flex items-center justify-between">

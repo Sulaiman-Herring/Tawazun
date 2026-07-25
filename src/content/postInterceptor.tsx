@@ -7,7 +7,7 @@ import type { PlatformAdapter, SubmissionCandidate } from "../platforms/types";
 import { xAdapter } from "../platforms/x";
 import { analyzeDraft, respectfulRewrite } from "../lib/aiClient";
 import { redactSensitiveData } from "../lib/redaction";
-import { selectReminder } from "../lib/reminders";
+import { getReminderById, getReminderCandidates, selectReminder } from "../lib/reminders";
 import { setAiUsedStatus } from "../lib/storage";
 import type { AnalysisResult } from "../types";
 
@@ -57,7 +57,8 @@ export function installPostInterceptor(root: Root): () => void {
       const redactedDraft = redactSensitiveData(candidate.text);
       const proxyConfigured = Boolean(import.meta.env.VITE_AI_PROXY_URL);
       await setAiUsedStatus(proxyConfigured);
-      const result: AnalysisResult = await analyzeDraft(redactedDraft);
+      const candidates = getReminderCandidates("Social Media", ["guarding_speech", "social_media", "patience"]);
+      const result: AnalysisResult = await analyzeDraft(redactedDraft, candidates);
 
       if (result.risk === "low") {
         phase = "idle";
@@ -72,7 +73,7 @@ export function installPostInterceptor(root: Root): () => void {
       phase = "review";
       root.render(<PostReviewModal
         result={result}
-        reminder={selectReminder(undefined, result.relevant_theme)}
+        reminder={getReminderById(result.reminder_id) ?? selectReminder(undefined, result.relevant_theme)}
         onEdit={(rewrite) => {
           adapter!.setText(candidate.editor, rewrite ?? respectfulRewrite(candidate.text));
           close();
