@@ -121,7 +121,9 @@ export async function selectReminderIdForPage(
     body: JSON.stringify({
       task: "reminder_selection",
       context: {
+        url: context.url,
         hostname: context.hostname,
+        sitePurpose: context.sitePurpose ?? "",
         title: context.title.slice(0, 300),
         description: context.description.slice(0, 500),
         text: context.text.slice(0, 1200),
@@ -137,7 +139,7 @@ export async function selectReminderIdForPage(
 }
 
 export async function classifyPage(context: PageContext): Promise<PageCategory> {
-  const text = `${context.hostname} ${context.title} ${context.description} ${context.text}`.toLowerCase();
+  const text = `${context.url} ${context.hostname} ${context.sitePurpose ?? ""} ${context.title} ${context.description} ${context.text}`.toLowerCase();
   const tests: Array<[PageCategory, RegExp]> = [
     ["Social Media", /(twitter|x\.com|reddit|facebook|linkedin|social|comment|post)/],
     ["News", /(news|breaking|journal|politics|headline)/],

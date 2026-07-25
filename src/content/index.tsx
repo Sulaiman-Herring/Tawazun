@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { ReminderOverlay } from "./reminderOverlay";
 import { extractPageContext } from "./pageContext";
+import { getKnownSiteProfile } from "./siteContext";
 import { contentStyles } from "./styles";
 import { installPostInterceptor } from "./postInterceptor";
 import { getSettings, excludeDomain, markShown, wasRecentlyShown } from "../lib/storage";
@@ -37,13 +38,18 @@ async function initialize() {
   if (settings.aiEnabled) installPostInterceptor(root);
   if (hasSensitiveInput() || await wasRecentlyShown(location.hostname, settings.reminderIntervalHours)) return;
 
-  const context = extractPageContext();
+  const siteProfile = getKnownSiteProfile(location.hostname);
+  const context = extractPageContext({
+    includeVisibleText: !siteProfile,
+    sitePurpose: siteProfile?.purpose
+  });
+  context.url = redactSensitiveData(context.url);
   context.title = redactSensitiveData(context.title);
   context.description = redactSensitiveData(context.description);
   context.text = redactSensitiveData(context.text);
-  let category: PageCategory = "Other";
+  let category: PageCategory = siteProfile?.category ?? "Other";
   try {
-    category = await classifyPage(context);
+    if (!siteProfile) category = await classifyPage(context);
   } catch {
     // The local fallback reminder remains useful if classification fails.
   }
@@ -53,13 +59,14 @@ async function initialize() {
       selectedId = await selectReminderIdForPage(
         context,
         category,
-        getReminderCandidates(category)
+        getReminderCandidates(category, siteProfile?.themes ?? [])
       );
     } catch {
       // Fall back to a local category match when the proxy is unavailable.
     }
   }
-  const reminder = getReminderById(selectedId) ?? selectReminder(category);
+  const localBestId = getReminderCandidates(category, siteProfile?.themes ?? [], 1)[0]?.id;
+  const reminder = getReminderById(selectedId) ?? getReminderById(localBestId) ?? selectReminder(category);
   await markShown(location.hostname);
   root.render(<ReminderOverlay
     reminder={reminder}

@@ -29,10 +29,12 @@ export interface Settings {
 }
 
 export interface PageContext {
+  url: string;
   title: string;
   description: string;
   text: string;
   hostname: string;
+  sitePurpose?: string;
 }
 
 export interface AnalysisResult {
