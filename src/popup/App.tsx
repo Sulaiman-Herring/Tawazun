@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { getSettings, saveSettings } from "../lib/storage";
+import { getAiUsedStatus, getSettings, saveSettings } from "../lib/storage";
 import type { Settings } from "../types";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>();
   const [forceStatus, setForceStatus] = useState("");
-  useEffect(() => { void getSettings().then(setSettings); }, []);
+  const [aiUsed, setAiUsed] = useState(false);
+  useEffect(() => {
+    void getSettings().then(setSettings);
+    void getAiUsedStatus().then(setAiUsed);
+  }, []);
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
     const next = { ...settings, ...patch };
@@ -45,6 +49,7 @@ export function App() {
           {forceStatus && <p className="mb-0 mt-2 text-center text-xs text-stone-600">{forceStatus}</p>}
         </div>}
         <button className="w-full py-2 text-sm font-semibold text-evergreen underline" onClick={() => chrome.runtime.openOptionsPage()}>Privacy & site settings</button>
+        {aiUsed && <p className="text-center text-xs font-semibold uppercase tracking-[.18em] text-amber-700">AI WAS USED</p>}
       </div>}
     </main>
   );
