@@ -4,7 +4,8 @@
   "description": "Private, contextual reminders and a pause before posting.",
   "version": "0.1.0",
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab"
   ],
   "host_permissions": [
     "https://*/*",

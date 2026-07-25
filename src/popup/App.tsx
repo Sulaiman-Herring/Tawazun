@@ -4,12 +4,25 @@ import type { Settings } from "../types";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>();
+  const [forceStatus, setForceStatus] = useState("");
   useEffect(() => { void getSettings().then(setSettings); }, []);
   const update = async (patch: Partial<Settings>) => {
     if (!settings) return;
     const next = { ...settings, ...patch };
     setSettings(next);
     await saveSettings(next);
+  };
+  const forceReminder = async () => {
+    setForceStatus("");
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab.id || !tab.url?.match(/^https?:\/\//)) throw new Error();
+      const response = await chrome.tabs.sendMessage(tab.id, { type: "FORCE_REMINDER" }) as { ok?: boolean };
+      if (!response?.ok) throw new Error();
+      setForceStatus("Reminder shown on this tab.");
+    } catch {
+      setForceStatus("Open or reload a regular webpage, then try again.");
+    }
   };
   return (
     <main className="w-[340px] p-5">
@@ -23,6 +36,14 @@ export function App() {
           <span><strong className="block">AI analysis</strong><small className="text-stone-500">Local mock by default</small></span>
           <input className="toggle" type="checkbox" checked={settings.aiEnabled} onChange={(e) => void update({ aiEnabled: e.target.checked })} />
         </label>
+        <label className="panel flex items-center justify-between">
+          <span><strong className="block">Developer mode</strong><small className="text-stone-500">Enable testing controls</small></span>
+          <input className="toggle" type="checkbox" checked={settings.developerMode} onChange={(e) => void update({ developerMode: e.target.checked })} />
+        </label>
+        {settings.developerMode && <div className="panel">
+          <button className="button w-full" onClick={() => void forceReminder()}>Show reminder now</button>
+          {forceStatus && <p className="mb-0 mt-2 text-center text-xs text-stone-600">{forceStatus}</p>}
+        </div>}
         <button className="w-full py-2 text-sm font-semibold text-evergreen underline" onClick={() => chrome.runtime.openOptionsPage()}>Privacy & site settings</button>
       </div>}
     </main>

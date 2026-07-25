@@ -15,6 +15,7 @@ A Chrome Manifest V3 extension that provides contextual, locally curated Islamic
 - Validates proxy results against fixed risk levels and approved local themes.
 - Redacts email addresses, phone numbers, card-like numbers, and SSNs.
 - Stores settings and reminder timestamps in `chrome.storage.local`; never stores drafts or full history.
+- Includes an opt-in developer mode with a popup button that forces a local reminder on the active tab.
 
 ## Setup
 
@@ -39,6 +40,10 @@ npm run dev
 4. Choose **Load unpacked**.
 5. Select this project's `dist` directory.
 6. Pin **Mindful Web** if desired. Reload the extension after rebuilding.
+
+For reminder testing, open the extension popup, enable **Developer mode**, and
+select **Show reminder now**. This bypasses the per-domain reminder interval on
+the active HTTP/HTTPS tab without changing stored timestamps.
 
 The root `manifest.json` is the readable source manifest. Vite/CRXJS processes its
 TypeScript entry points and emits the browser-ready `dist/manifest.json`. Load

@@ -9,6 +9,13 @@ import { selectReminder } from "../lib/reminders";
 import { redactSensitiveData } from "../lib/redaction";
 import type { PageCategory } from "../types";
 
+chrome.runtime.onMessage.addListener((message: { type?: string }, _sender, sendResponse) => {
+  if (message.type !== "FORCE_REMINDER") return false;
+  showForcedReminder();
+  sendResponse({ ok: true });
+  return false;
+});
+
 void initialize();
 
 async function initialize() {
@@ -48,5 +55,27 @@ async function initialize() {
       void excludeDomain(location.hostname);
       root.render(null);
     }}
+  />);
+}
+
+function showForcedReminder() {
+  document.getElementById("mindful-web-dev-host")?.remove();
+  const host = document.createElement("div");
+  host.id = "mindful-web-dev-host";
+  const shadow = host.attachShadow({ mode: "closed" });
+  const style = document.createElement("style");
+  style.textContent = contentStyles;
+  const mount = document.createElement("div");
+  shadow.append(style, mount);
+  document.documentElement.append(host);
+  const root = createRoot(mount);
+  const close = () => {
+    root.unmount();
+    host.remove();
+  };
+  root.render(<ReminderOverlay
+    reminder={selectReminder("Other")}
+    onDismiss={close}
+    onDisable={close}
   />);
 }

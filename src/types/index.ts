@@ -21,6 +21,7 @@ export interface Reminder {
 export interface Settings {
   enabled: boolean;
   aiEnabled: boolean;
+  developerMode: boolean;
   reminderIntervalHours: number;
   excludedDomains: string[];
 }
@@ -41,4 +42,5 @@ export interface AnalysisResult {
 
 export type ExtensionMessage =
   | { type: "ANALYZE_DRAFT"; text: string }
-  | { type: "CLASSIFY_PAGE"; context: PageContext };
+  | { type: "CLASSIFY_PAGE"; context: PageContext }
+  | { type: "FORCE_REMINDER" };

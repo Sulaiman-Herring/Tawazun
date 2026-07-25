@@ -3,6 +3,7 @@ import type { Settings } from "../types";
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
   aiEnabled: true,
+  developerMode: false,
   reminderIntervalHours: 24,
   excludedDomains: []
 };
