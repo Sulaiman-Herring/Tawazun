@@ -9,12 +9,23 @@ import { hasSensitiveInput, isDomainExcluded } from "../lib/domainExclusions";
 import { getReminderById, getReminderCandidates, selectReminder } from "../lib/reminders";
 import { redactSensitiveData } from "../lib/redaction";
 import { classifyPage, selectReminderIdForPage } from "../lib/aiClient";
+import { isStrictlyBlockedUrl } from "../lib/caution";
+import { claimPrayerAlert, getUpcomingPrayer } from "../lib/prayerTimes";
+import { PrayerReminderOverlay } from "../components/PrayerReminderOverlay";
+import type { Settings } from "../types";
 import type { PageCategory } from "../types";
 
 chrome.runtime.onMessage.addListener((message: { type?: string }, _sender, sendResponse) => {
-  if (message.type !== "FORCE_REMINDER") return false;
-  showForcedReminder();
-  sendResponse({ ok: true });
+  if (message.type === "FORCE_REMINDER") {
+    showForcedReminder();
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (message.type === "FORCE_PRAYER_REMINDER") {
+    showPrayerOverlay("Prayer", 15);
+    sendResponse({ ok: true });
+    return false;
+  }
   return false;
 });
 
@@ -22,6 +33,10 @@ void initialize();
 
 async function initialize() {
   const settings = await getSettings();
+  if (settings.strictCautionEnabled && isStrictlyBlockedUrl(location.href)) {
+    location.replace(chrome.runtime.getURL("blocked.html"));
+    return;
+  }
   const parentalControlEnabled = await isParentalControlEnabled();
   if (!settings.enabled || isDomainExcluded(new URL(location.href), settings)) return;
 
@@ -36,7 +51,8 @@ async function initialize() {
   document.documentElement.append(host);
   const root = createRoot(mount);
 
-  if (settings.aiEnabled) installPostInterceptor(root);
+  if (settings.aiEnabled) installPostInterceptor(root, settings.mostafizChowdhuryMode);
+  installPrayerScheduler(settings);
   if (hasSensitiveInput() || await wasRecentlyShown(location.hostname, settings.reminderIntervalHours)) return;
 
   const siteProfile = getKnownSiteProfile(location.hostname);
@@ -81,6 +97,44 @@ async function initialize() {
       void excludeDomain(location.hostname);
       root.render(null);
     }}
+  />);
+}
+
+function installPrayerScheduler(settings: Settings) {
+  if (!settings.prayerReminderEnabled || !settings.prayerAddress.trim()) return;
+  const check = async () => {
+    try {
+      const prayer = await getUpcomingPrayer(settings);
+      if (!prayer || prayer.minutesRemaining < 0 || prayer.minutesRemaining > 15) return;
+      if (await claimPrayerAlert(prayer)) showPrayerOverlay(prayer.name, prayer.minutesRemaining);
+    } catch {
+      // A failed schedule lookup must not interrupt normal browsing.
+    }
+  };
+  void check();
+  window.setInterval(() => void check(), 60_000);
+}
+
+function showPrayerOverlay(prayerName: string, minutesRemaining: number) {
+  document.getElementById("mindful-web-prayer-host")?.remove();
+  const host = document.createElement("div");
+  host.id = "mindful-web-prayer-host";
+  const shadow = host.attachShadow({ mode: "closed" });
+  const style = document.createElement("style");
+  style.textContent = contentStyles;
+  const mount = document.createElement("div");
+  shadow.append(style, mount);
+  document.documentElement.append(host);
+  const root = createRoot(mount);
+  const close = () => {
+    root.unmount();
+    host.remove();
+  };
+  root.render(<PrayerReminderOverlay
+    prayerName={prayerName}
+    minutesRemaining={minutesRemaining}
+    reminder={getReminderById("priorities-001") ?? selectReminder("Productivity")}
+    onDismiss={close}
   />);
 }
 

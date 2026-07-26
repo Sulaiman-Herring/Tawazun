@@ -4,6 +4,11 @@ export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
   aiEnabled: true,
   developerMode: false,
+  strictCautionEnabled: true,
+  mostafizChowdhuryMode: false,
+  prayerReminderEnabled: false,
+  prayerAddress: "",
+  prayerCalculationMethod: 2,
   reminderIntervalHours: 24,
   excludedDomains: []
 };

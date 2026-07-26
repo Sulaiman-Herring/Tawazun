@@ -15,7 +15,7 @@ import type { AnalysisResult } from "../types";
 const adapters = [xAdapter, redditAdapter, facebookAdapter, linkedinAdapter];
 type Phase = "idle" | "analyzing" | "review";
 
-export function installPostInterceptor(root: Root): () => void {
+export function installPostInterceptor(root: Root, mostafizChowdhuryMode = false): () => void {
   const adapter = adapters.find((item) => item.matches(location.hostname));
   if (!adapter) return () => undefined;
 
@@ -80,6 +80,7 @@ export function installPostInterceptor(root: Root): () => void {
       root.render(<PostReviewModal
         result={result}
         reminder={getReminderById(result.reminder_id) ?? selectReminder(undefined, result.relevant_theme)}
+        mostafizChowdhuryMode={mostafizChowdhuryMode}
         onEdit={(rewrite) => {
           adapter!.setText(candidate.editor, rewrite ?? respectfulRewrite(candidate.text));
           close();

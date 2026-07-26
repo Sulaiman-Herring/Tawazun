@@ -5,6 +5,7 @@ import {
 } from "../lib/storage";
 import type { Settings } from "../types";
 import { PinGate } from "../components/PinGate";
+import { syncStrictCautionRules } from "../lib/caution";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>();
@@ -19,7 +20,10 @@ export function App() {
   const [disablePin, setDisablePin] = useState("");
   const [pinMessage, setPinMessage] = useState("");
   useEffect(() => {
-    void getSettings().then(setSettings);
+    void getSettings().then((value) => {
+      setSettings(value);
+      void syncStrictCautionRules(value.strictCautionEnabled);
+    });
     void isParentalControlEnabled().then((enabled) => {
       setParentalEnabled(enabled);
       setUnlocked(!enabled);
@@ -99,6 +103,24 @@ export function App() {
           <label className="flex items-center justify-between"><span><strong className="block">Extension enabled</strong><small className="text-stone-500">Master switch</small></span><input className="toggle" type="checkbox" checked={settings.enabled} onChange={(e) => void persist({ ...settings, enabled: e.target.checked })} /></label>
           <label className="flex items-center justify-between"><span><strong className="block">AI features</strong><small className="text-stone-500">Disable all API calls to conserve tokens</small></span><input className="toggle" type="checkbox" checked={settings.aiEnabled} onChange={(e) => void persist({ ...settings, aiEnabled: e.target.checked })} /></label>
           <label className="flex items-center justify-between"><span><strong className="block">Developer mode</strong><small className="text-stone-500">Adds a force-reminder control to the popup</small></span><input className="toggle" type="checkbox" checked={settings.developerMode} onChange={(e) => void persist({ ...settings, developerMode: e.target.checked })} /></label>
+          <label className="flex items-center justify-between"><span><strong className="block">Strict caution</strong><small className="text-stone-500">Block known explicit-adult and gambling domains</small></span><input className="toggle" type="checkbox" checked={settings.strictCautionEnabled} onChange={(e) => {
+            void syncStrictCautionRules(e.target.checked);
+            void persist({ ...settings, strictCautionEnabled: e.target.checked });
+          }} /></label>
+          <label className="flex items-center justify-between"><span><strong className="block">Mostafiz Chowdhury mode</strong><small className="text-stone-500">Show four escalating confirmations after Post anyway</small></span><input className="toggle" type="checkbox" checked={settings.mostafizChowdhuryMode} onChange={(e) => void persist({ ...settings, mostafizChowdhuryMode: e.target.checked })} /></label>
+          <label className="flex items-center justify-between"><span><strong className="block">Prayer reminder</strong><small className="text-stone-500">Cover the active page 15 minutes before each prayer</small></span><input className="toggle" type="checkbox" checked={settings.prayerReminderEnabled} onChange={(e) => void persist({ ...settings, prayerReminderEnabled: e.target.checked })} /></label>
+          {settings.prayerReminderEnabled && <div className="space-y-3 rounded-xl bg-stone-100 p-4">
+            <label className="block"><span className="mb-2 block text-sm font-semibold">Prayer-time address</span><input className="field" placeholder="City, state/province, country" value={settings.prayerAddress} onChange={(e) => setSettings({ ...settings, prayerAddress: e.target.value })} onBlur={() => void persist(settings)} /></label>
+            <label className="block"><span className="mb-2 block text-sm font-semibold">Calculation method</span><select className="field" value={settings.prayerCalculationMethod} onChange={(e) => void persist({ ...settings, prayerCalculationMethod: Number(e.target.value) })}>
+              <option value={2}>Islamic Society of North America</option>
+              <option value={3}>Muslim World League</option>
+              <option value={4}>Umm Al-Qura University, Makkah</option>
+              <option value={1}>University of Islamic Sciences, Karachi</option>
+              <option value={5}>Egyptian General Authority of Survey</option>
+              <option value={13}>Diyanet İşleri Başkanlığı, Turkey</option>
+            </select></label>
+            <p className="m-0 text-xs text-stone-500">The address is sent only to the AlAdhan prayer-times service. Confirm estimates against your local mosque timetable.</p>
+          </div>}
           <label className="block"><span className="mb-2 block font-semibold">Reminder interval per domain</span><select className="field" value={[0.5, 1, 2, 6].includes(settings.reminderIntervalHours) ? String(settings.reminderIntervalHours) : "custom"} onChange={(e) => {
             if (e.target.value === "custom") {
               setShowCustomInput(true);

@@ -24,6 +24,11 @@ export interface Settings {
   enabled: boolean;
   aiEnabled: boolean;
   developerMode: boolean;
+  strictCautionEnabled: boolean;
+  mostafizChowdhuryMode: boolean;
+  prayerReminderEnabled: boolean;
+  prayerAddress: string;
+  prayerCalculationMethod: number;
   reminderIntervalHours: number;
   excludedDomains: string[];
 }
@@ -54,4 +59,5 @@ export interface ReminderCandidate {
 export type ExtensionMessage =
   | { type: "ANALYZE_DRAFT"; text: string }
   | { type: "CLASSIFY_PAGE"; context: PageContext }
-  | { type: "FORCE_REMINDER" };
+  | { type: "FORCE_REMINDER" }
+  | { type: "FORCE_PRAYER_REMINDER" };
