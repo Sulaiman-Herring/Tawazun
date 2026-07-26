@@ -12,6 +12,7 @@ import { classifyPage, selectReminderIdForPage } from "../lib/aiClient";
 import { isStrictlyBlockedUrl } from "../lib/caution";
 import { claimPrayerAlert, getUpcomingPrayer } from "../lib/prayerTimes";
 import { PrayerReminderOverlay } from "../components/PrayerReminderOverlay";
+import { selectReflectionQuestion } from "../lib/reflectionQuestions";
 import type { Settings } from "../types";
 import type { PageCategory } from "../types";
 
@@ -42,12 +43,12 @@ async function initialize() {
   installDailyVisitTracking(settings);
 
   const host = document.createElement("div");
-  host.id = "mindful-web-host";
+  host.id = "tawazun-host";
   const shadow = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = contentStyles;
   const mount = document.createElement("div");
-  mount.id = "mindful-web-root";
+  mount.id = "tawazun-root";
   shadow.append(style, mount);
   document.documentElement.append(host);
   const root = createRoot(mount);
@@ -93,6 +94,7 @@ async function initialize() {
   await markShown(location.hostname);
   root.render(<ReminderOverlay
     reminder={reminder}
+    reflectionQuestion={selectReflectionQuestion(category)}
     onDismiss={() => root.render(null)}
     onDisable={parentalControlEnabled ? undefined : () => {
       void excludeDomain(location.hostname);
@@ -129,9 +131,9 @@ function installPrayerScheduler(settings: Settings) {
 }
 
 function showPrayerOverlay(prayerName: string, minutesRemaining: number) {
-  document.getElementById("mindful-web-prayer-host")?.remove();
+  document.getElementById("tawazun-prayer-host")?.remove();
   const host = document.createElement("div");
-  host.id = "mindful-web-prayer-host";
+  host.id = "tawazun-prayer-host";
   const shadow = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = contentStyles;
@@ -152,9 +154,9 @@ function showPrayerOverlay(prayerName: string, minutesRemaining: number) {
 }
 
 function showForcedReminder() {
-  document.getElementById("mindful-web-dev-host")?.remove();
+  document.getElementById("tawazun-dev-host")?.remove();
   const host = document.createElement("div");
-  host.id = "mindful-web-dev-host";
+  host.id = "tawazun-dev-host";
   const shadow = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = contentStyles;
@@ -168,6 +170,7 @@ function showForcedReminder() {
   };
   root.render(<ReminderOverlay
     reminder={selectReminder("Other")}
+    reflectionQuestion={selectReflectionQuestion("Other", `${location.hostname}:developer`)}
     onDismiss={close}
   />);
 }

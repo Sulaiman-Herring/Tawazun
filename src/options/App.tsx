@@ -94,7 +94,7 @@ export function App() {
   if (parentalEnabled && !unlocked) {
     return (
       <main className="mx-auto max-w-3xl p-6 md:p-10">
-        <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Mindful Web</p>
+        <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Tawazun</p>
         <h1 className="mb-8 mt-2 text-4xl font-bold text-evergreen">Settings & privacy</h1>
         <PinGate onUnlock={() => setUnlocked(true)} />
       </main>
@@ -102,7 +102,7 @@ export function App() {
   }
   return (
     <main className="mx-auto max-w-3xl p-6 md:p-10">
-      <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Mindful Web</p>
+      <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Tawazun</p>
       <h1 className="mb-2 mt-2 text-4xl font-bold text-evergreen">Settings & privacy</h1>
       <p className="mb-8 text-stone-600">Drafts are never stored. The default analyzer runs locally; a configured proxy receives only redacted draft text.</p>
       <div className="space-y-5">
@@ -143,7 +143,7 @@ export function App() {
         </section>
         <section className="panel">
           <h2 className="text-xl font-bold">Excluded domains</h2>
-          <p className="mb-4 text-sm text-stone-500">Mindful Web will not read page context or intercept posts on these sites.</p>
+          <p className="mb-4 text-sm text-stone-500">Tawazun will not read page context or intercept posts on these sites.</p>
           <div className="flex gap-2"><input className="field" placeholder="example.com" value={domain} onChange={(e) => setDomain(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addDomain(); }} /><button className="button" onClick={addDomain}>Add</button></div>
           <ul className="mt-4 space-y-2">{settings.excludedDomains.map((item) => <li className="flex items-center justify-between rounded-xl bg-stone-100 px-3 py-2" key={item}><span>{item}</span><button className="text-sm font-semibold text-red-700" onClick={() => void persist({ ...settings, excludedDomains: settings.excludedDomains.filter((d) => d !== item) })}>Remove</button></li>)}</ul>
         </section>

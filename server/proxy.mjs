@@ -146,7 +146,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.info(`Mindful Web AI proxy listening at http://${HOST}:${PORT}`);
+  console.info(`Tawazun AI proxy listening at http://${HOST}:${PORT}`);
   console.info(`Model: ${MODEL}; API key configured: ${Boolean(API_KEY)}`);
 });
 

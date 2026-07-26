@@ -1,4 +1,4 @@
-# Mindful Web
+# Tawazun
 
 A Chrome Manifest V3 extension that provides contextual, locally curated Islamic reminders and a privacy-conscious pause before posting. Built with React, TypeScript, Tailwind CSS, Vite, and CRXJS.
 
@@ -48,7 +48,7 @@ npm run dev
 3. Enable **Developer mode**.
 4. Choose **Load unpacked**.
 5. Select this project's `dist` directory.
-6. Pin **Mindful Web** if desired. Reload the extension after rebuilding.
+6. Pin **Tawazun** if desired. Reload the extension after rebuilding.
 
 For reminder testing, open the extension popup, enable **Developer mode**, and
 select **Show reminder now**. This bypasses the per-domain reminder interval on
@@ -112,7 +112,7 @@ proxy/API requests and uses local category matching for browsing reminders.
 
 ### About the inactive service worker label
 
-Chrome suspends idle Manifest V3 service workers by design. Mindful Web no longer
+Chrome suspends idle Manifest V3 service workers by design. Tawazun no longer
 registers one: page reminders, social-post analysis, rewrites, and the developer
 force-reminder command run without it. After installing a newly rebuilt version,
 existing tabs still need one reload because Chrome cannot replace a content script

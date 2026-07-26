@@ -51,7 +51,7 @@ export function App() {
   };
   return (
     <main className="w-[340px] p-5">
-      <header className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Mindful Web</p><h1 className="mt-1 text-2xl font-bold text-evergreen">A gentler internet.</h1></header>
+      <header className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tawazun</p><h1 className="mt-1 text-2xl font-bold text-evergreen">A gentler internet.</h1></header>
       {!settings || parentalEnabled === undefined ? <p>Loading…</p>
         : parentalEnabled && !unlocked ? <PinGate compact onUnlock={() => setUnlocked(true)} />
         : <div className="space-y-3">

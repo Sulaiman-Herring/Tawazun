@@ -27,7 +27,7 @@ export function installPostInterceptor(root: Root, mostafizChowdhuryMode = false
       // Keep the page frozen during analysis/review while allowing controls inside
       // the extension's own closed Shadow DOM to receive their click.
       const fromExtension = event.composedPath().some(
-        (item) => item instanceof HTMLElement && item.id === "mindful-web-host"
+        (item) => item instanceof HTMLElement && item.id === "tawazun-host"
       );
       if (!fromExtension) {
         event.preventDefault();
