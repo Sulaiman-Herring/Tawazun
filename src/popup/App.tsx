@@ -82,6 +82,10 @@ export function App() {
           <span><strong className="block">Prayer reminder</strong><small className="text-stone-500">Full-screen alert 15 minutes before</small></span>
           <input className="toggle" type="checkbox" checked={settings.prayerReminderEnabled} onChange={(e) => void update({ prayerReminderEnabled: e.target.checked })} />
         </label>
+        <label className="panel flex items-center justify-between">
+          <span><strong className="block">Daily statistics</strong><small className="text-stone-500">Aggregate today’s views by domain</small></span>
+          <input className="toggle" type="checkbox" checked={settings.dailyStatsEnabled} onChange={(e) => void update({ dailyStatsEnabled: e.target.checked })} />
+        </label>
         {settings.developerMode && <div className="panel">
           <div className="space-y-2">
             <button className="button w-full" onClick={() => void forceReminder()}>Show browsing reminder now</button>

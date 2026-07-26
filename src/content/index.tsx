@@ -4,7 +4,7 @@ import { extractPageContext } from "./pageContext";
 import { getKnownSiteProfile } from "./siteContext";
 import { contentStyles } from "./styles";
 import { installPostInterceptor } from "./postInterceptor";
-import { getSettings, excludeDomain, isParentalControlEnabled, markShown, wasRecentlyShown } from "../lib/storage";
+import { getSettings, excludeDomain, isParentalControlEnabled, markShown, recordDailyVisit, wasRecentlyShown } from "../lib/storage";
 import { hasSensitiveInput, isDomainExcluded } from "../lib/domainExclusions";
 import { getReminderById, getReminderCandidates, selectReminder } from "../lib/reminders";
 import { redactSensitiveData } from "../lib/redaction";
@@ -39,6 +39,7 @@ async function initialize() {
   }
   const parentalControlEnabled = await isParentalControlEnabled();
   if (!settings.enabled || isDomainExcluded(new URL(location.href), settings)) return;
+  installDailyVisitTracking(settings);
 
   const host = document.createElement("div");
   host.id = "mindful-web-host";
@@ -98,6 +99,18 @@ async function initialize() {
       root.render(null);
     }}
   />);
+}
+
+function installDailyVisitTracking(settings: Settings) {
+  if (!settings.dailyStatsEnabled) return;
+  let lastPage = `${location.origin}${location.pathname}`;
+  void recordDailyVisit(location.hostname);
+  window.setInterval(() => {
+    const currentPage = `${location.origin}${location.pathname}`;
+    if (currentPage === lastPage) return;
+    lastPage = currentPage;
+    void recordDailyVisit(location.hostname);
+  }, 1000);
 }
 
 function installPrayerScheduler(settings: Settings) {

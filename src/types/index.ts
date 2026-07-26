@@ -29,6 +29,7 @@ export interface Settings {
   prayerReminderEnabled: boolean;
   prayerAddress: string;
   prayerCalculationMethod: number;
+  dailyStatsEnabled: boolean;
   reminderIntervalHours: number;
   excludedDomains: string[];
 }

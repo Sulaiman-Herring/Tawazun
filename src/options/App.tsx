@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import {
-  disableParentalControl, enableParentalControl, getSettings,
-  isParentalControlEnabled, saveSettings
+  clearDailyStats, disableParentalControl, enableParentalControl, getDailyStats,
+  getSettings, isParentalControlEnabled, saveSettings, type DailyDomainStats
 } from "../lib/storage";
 import type { Settings } from "../types";
 import { PinGate } from "../components/PinGate";
 import { syncStrictCautionRules } from "../lib/caution";
+import { DailyStatsChart } from "../components/DailyStatsChart";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>();
@@ -19,6 +20,7 @@ export function App() {
   const [confirmPin, setConfirmPin] = useState("");
   const [disablePin, setDisablePin] = useState("");
   const [pinMessage, setPinMessage] = useState("");
+  const [dailyStats, setDailyStats] = useState<DailyDomainStats>();
   useEffect(() => {
     void getSettings().then((value) => {
       setSettings(value);
@@ -28,6 +30,12 @@ export function App() {
       setParentalEnabled(enabled);
       setUnlocked(!enabled);
     });
+    void getDailyStats().then(setDailyStats);
+    const storageListener = (changes: Record<string, chrome.storage.StorageChange>) => {
+      if (changes.dailyDomainStats) void getDailyStats().then(setDailyStats);
+    };
+    chrome.storage.onChanged.addListener(storageListener);
+    return () => chrome.storage.onChanged.removeListener(storageListener);
   }, []);
   useEffect(() => {
     if (!settings) return;
@@ -121,6 +129,7 @@ export function App() {
             </select></label>
             <p className="m-0 text-xs text-stone-500">The address is sent only to the AlAdhan prayer-times service. Confirm estimates against your local mosque timetable.</p>
           </div>}
+          <label className="flex items-center justify-between"><span><strong className="block">Daily statistics</strong><small className="text-stone-500">Count page views by domain for today only</small></span><input className="toggle" type="checkbox" checked={settings.dailyStatsEnabled} onChange={(e) => void persist({ ...settings, dailyStatsEnabled: e.target.checked })} /></label>
           <label className="block"><span className="mb-2 block font-semibold">Reminder interval per domain</span><select className="field" value={[0.5, 1, 2, 6].includes(settings.reminderIntervalHours) ? String(settings.reminderIntervalHours) : "custom"} onChange={(e) => {
             if (e.target.value === "custom") {
               setShowCustomInput(true);
@@ -138,6 +147,13 @@ export function App() {
           <div className="flex gap-2"><input className="field" placeholder="example.com" value={domain} onChange={(e) => setDomain(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addDomain(); }} /><button className="button" onClick={addDomain}>Add</button></div>
           <ul className="mt-4 space-y-2">{settings.excludedDomains.map((item) => <li className="flex items-center justify-between rounded-xl bg-stone-100 px-3 py-2" key={item}><span>{item}</span><button className="text-sm font-semibold text-red-700" onClick={() => void persist({ ...settings, excludedDomains: settings.excludedDomains.filter((d) => d !== item) })}>Remove</button></li>)}</ul>
         </section>
+        {settings.dailyStatsEnabled && <section className="panel">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div><h2 className="m-0 text-xl font-bold">Today’s browsing</h2><p className="mb-0 mt-1 text-sm text-stone-500">Aggregate domain counts only—no URLs, timestamps, or previous days.</p></div>
+            <button className="text-sm font-semibold text-red-700" onClick={() => void clearDailyStats().then(() => getDailyStats().then(setDailyStats))}>Clear today</button>
+          </div>
+          {dailyStats && <DailyStatsChart stats={dailyStats} />}
+        </section>}
         <section className="panel space-y-4">
           <h2 className="text-xl font-bold">Parental controls</h2>
           {!parentalEnabled ? <>

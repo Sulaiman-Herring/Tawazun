@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerReminderEnabled: false,
   prayerAddress: "",
   prayerCalculationMethod: 2,
+  dailyStatsEnabled: false,
   reminderIntervalHours: 24,
   excludedDomains: []
 };
@@ -17,6 +18,12 @@ const SETTINGS_KEY = "settings";
 const SHOWN_KEY = "lastReminderByDomain";
 const AI_USED_KEY = "aiUsed";
 const PARENTAL_CONTROL_KEY = "parentalControl";
+const DAILY_STATS_KEY = "dailyDomainStats";
+
+export interface DailyDomainStats {
+  date: string;
+  domains: Record<string, number>;
+}
 
 interface ParentalControlRecord {
   enabled: true;
@@ -32,6 +39,32 @@ export async function getSettings(): Promise<Settings> {
 
 export async function saveSettings(settings: Settings): Promise<void> {
   await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
+}
+
+export async function recordDailyVisit(domain: string): Promise<void> {
+  const normalized = domain.trim().toLowerCase();
+  if (!normalized) return;
+  const today = localDateKey();
+  const result = await chrome.storage.local.get(DAILY_STATS_KEY);
+  const current = result[DAILY_STATS_KEY] as DailyDomainStats | undefined;
+  const domains = current?.date === today ? current.domains : {};
+  await chrome.storage.local.set({
+    [DAILY_STATS_KEY]: {
+      date: today,
+      domains: { ...domains, [normalized]: (domains[normalized] ?? 0) + 1 }
+    } satisfies DailyDomainStats
+  });
+}
+
+export async function getDailyStats(): Promise<DailyDomainStats> {
+  const today = localDateKey();
+  const result = await chrome.storage.local.get(DAILY_STATS_KEY);
+  const current = result[DAILY_STATS_KEY] as DailyDomainStats | undefined;
+  return current?.date === today ? current : { date: today, domains: {} };
+}
+
+export async function clearDailyStats(): Promise<void> {
+  await chrome.storage.local.remove(DAILY_STATS_KEY);
 }
 
 export async function isParentalControlEnabled(): Promise<boolean> {
@@ -123,4 +156,13 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 function base64ToBytes(value: string): Uint8Array {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+}
+
+function localDateKey(): string {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
+  ].join("-");
 }

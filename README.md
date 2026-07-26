@@ -24,6 +24,7 @@ A Chrome Manifest V3 extension that provides contextual, locally curated Islamic
 - Supports optional PIN-protected parental controls; the PIN is PBKDF2-hashed with a random salt and never stored as plaintext.
 - Includes optional Mostafiz Chowdhury mode with four escalating confirmations before a medium/high-risk post can be submitted anyway.
 - Includes an opt-in full-screen prayer reminder 15 minutes before Fajr, Dhuhr, Asr, Maghrib, and Isha, plus a developer-mode force trigger.
+- Includes opt-in daily statistics with an accessible domain-view bar chart; only current-day aggregate domain counts are stored.
 
 ## Setup
 
