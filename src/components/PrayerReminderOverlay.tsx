@@ -1,27 +1,22 @@
-import type { Reminder } from "../types";
-import { ReminderCard } from "./ReminderCard";
-
-export function PrayerReminderOverlay({ prayerName, minutesRemaining, reminder, onDismiss }: {
+// A slim banner 15 minutes before prayer, replacing the old full-screen takeover.
+export function PrayerReminderOverlay({ prayerName, minutesRemaining, onSnooze, onPrepare }: {
   prayerName: string;
   minutesRemaining: number;
-  reminder: Reminder;
-  onDismiss: () => void;
+  onSnooze: () => void;
+  onPrepare: () => void;
 }) {
+  const now = minutesRemaining <= 0;
   return (
-    <div className="mw-prayer-screen" role="alertdialog" aria-modal="true" aria-labelledby="mw-prayer-title">
-      <img className="mw-prayer-image" src={chrome.runtime.getURL("prayer-reminder.jpg")} alt="An illuminated mosque at night" />
-      <div className="mw-prayer-shade" />
-      <main className="mw-prayer-content">
-        <span className="mw-prayer-kicker">A gentle call to pause</span>
-        <h1 id="mw-prayer-title">{prayerName} is approaching</h1>
-        <p className="mw-prayer-countdown">
-          {minutesRemaining <= 0 ? "It is time for prayer." : `${minutesRemaining} minutes remain.`}
-        </p>
-        <p className="mw-prayer-lead">Please pause what you are doing and prepare to pray.</p>
-        <div className="mw-prayer-card"><ReminderCard reminder={reminder} compact /></div>
-        <button className="mw-prayer-button" onClick={onDismiss}>I’ll prepare for prayer</button>
-        <small>Prayer times are estimates. Follow your local mosque or trusted timetable when they differ.</small>
-      </main>
+    <div className="mw-banner" role="status">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8CF9A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 0 12 7 7 0 0 1 0-12zM4 21h16M6 21v-4h12v4" />
+      </svg>
+      <div className="mw-banner-text">
+        <strong>{now ? `It's time for ${prayerName}` : `${prayerName} in ${minutesRemaining} ${minutesRemaining === 1 ? "minute" : "minutes"}`}</strong>
+        <span>{now ? "Pause what you're doing and pray." : "A good moment to wrap up and make wudu."}</span>
+      </div>
+      {!now && <button className="ghost" onClick={onSnooze}>Remind in 5</button>}
+      <button className="gold" onClick={onPrepare}>I’ll prepare</button>
     </div>
   );
 }

@@ -11,7 +11,13 @@ export const DEFAULT_SETTINGS: Settings = {
   prayerCalculationMethod: 2,
   dailyStatsEnabled: false,
   reminderIntervalHours: 24,
-  excludedDomains: []
+  excludedDomains: [],
+  onboarded: false,
+  goal: "focus",
+  focusBlocklist: [
+    "youtube.com", "instagram.com", "tiktok.com", "x.com", "twitter.com",
+    "reddit.com", "facebook.com", "netflix.com", "twitch.tv", "snapchat.com"
+  ]
 };
 
 const SETTINGS_KEY = "settings";

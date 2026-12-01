@@ -50,7 +50,7 @@ export function PostReviewModal({ result, reminder, mostafizChowdhuryMode = fals
           <div className="mw-actions">
             <button className="mw-btn secondary" onClick={() => setConfirmationStep(null)}>Go back and review</button>
             {isFinalStep
-              ? <button className="mw-btn primary" onClick={onPost}>I understand — post anyway</button>
+              ? <button className="mw-btn primary" onClick={onPost}>I understand, post anyway</button>
               : <button className="mw-btn primary" onClick={() => setConfirmationStep(confirmationStep + 1)}>Continue</button>}
           </div>
         </section>
@@ -70,7 +70,7 @@ export function PostReviewModal({ result, reminder, mostafizChowdhuryMode = fals
         <p className="mw-reason">{result.reason}</p>
         {result.better_version && (
           <div className="mw-rewrite">
-            <strong>Suggested rewrite — review before using</strong>
+            <strong>Suggested rewrite (review before using)</strong>
             <p>{result.better_version}</p>
           </div>
         )}

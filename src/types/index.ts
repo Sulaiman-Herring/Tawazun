@@ -32,7 +32,12 @@ export interface Settings {
   dailyStatsEnabled: boolean;
   reminderIntervalHours: number;
   excludedDomains: string[];
+  onboarded: boolean;
+  goal: FocusGoal;
+  focusBlocklist: string[];
 }
+
+export type FocusGoal = "focus" | "prayer" | "speech" | "balance";
 
 export interface PageContext {
   url: string;

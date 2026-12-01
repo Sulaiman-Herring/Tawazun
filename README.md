@@ -1,6 +1,8 @@
 # Tawazun
 
-Tawazun is a Chrome Manifest V3 extension designed to encourage balanced, intentional internet use. It combines contextual Islamic reminders, reflection questions, a pause-before-posting workflow, prayer alerts, optional parental controls, strict site caution, and privacy-preserving daily statistics.
+Tawazun is a Chrome Manifest V3 extension that helps Muslim students study with focus. Its main feature is **Focus Mode**: start a session with an intention, and distracting sites show a calm pause screen until you finish, with prayer times built in and streaks to keep you going. It also includes contextual Islamic reminders, a pause before posting, prayer banners, optional parental controls, strict site caution, and privacy-preserving daily statistics.
+
+See [CHANGES.md](CHANGES.md) for what changed in 0.2.0.
 
 Built with React, TypeScript, Tailwind CSS, Vite, and CRXJS.
 
@@ -13,9 +15,21 @@ The current database contains 200 records:
 - 32 records have `reviewed: true`.
 - 168 records have `reviewed: false`.
 
+Only records with `reviewed: true` are ever shown in the extension.
+
 All records—especially those not yet reviewed—should receive qualified scholarly verification before a public production release. Tawazun is a reflective tool, not a source of religious rulings, and does not decide whether behavior is halal, haram, or sinful.
 
 ## Features
+
+### Focus Mode
+
+From the popup, set an intention, choose 25, 50 or a custom number of minutes, and begin. During the session:
+
+- Sites on the focus list show a full-page pause screen with a breathing circle and the time left. Media is paused.
+- **Back to my work** closes the tab. **Open for 2 minutes** lets you through on purpose.
+- The popup shows a live timer, which sites were paused, and a note if a prayer falls inside the session.
+
+When the session ends you see minutes focused, distractions paused, your streak, and a quick "did you finish?" check-in. Progress is stored locally as dates, minutes and counts only. Edit the focus list in Settings.
 
 ### Contextual reminders
 
@@ -104,7 +118,7 @@ Low-risk posts continue with minimal interruption. Medium/high-risk posts displa
 
 Selecting **Post anyway** opens another confirmation reminding the user that Allah (SWT) is always watching. The user always retains the final choice.
 
-#### Mostafiz Chowdhury mode
+#### Extra pause before posting
 
 When enabled, medium/high-risk posts receive four escalating confirmations:
 
@@ -117,13 +131,7 @@ The final screen still provides an informed override, so Tawazun never permanent
 
 ### Prayer reminder
 
-The optional prayer reminder checks Fajr, Dhuhr, Asr, Maghrib, and Isha once per minute. Fifteen minutes before the next prayer, it covers the active page with:
-
-- Prayer name and countdown
-- The supplied mosque photograph
-- A local hadith related to praying on time
-- A reminder to pause and prepare
-- A dismiss button
+The optional prayer reminder checks Fajr, Dhuhr, Asr, Maghrib, and Isha once per minute. Fifteen minutes before the next prayer, a slim banner appears at the top of the page with **Remind in 5** and **I'll prepare**. Tapping **I'll prepare** counts toward "prayers on time" for the day.
 
 The user supplies an address and calculation method. Tawazun retrieves the current day’s schedule from the AlAdhan address-based prayer-times API and caches only that daily schedule. The address is sent to AlAdhan, not to the AI proxy.
 
@@ -176,7 +184,8 @@ The current day can be cleared manually at any time.
 Developer mode adds popup controls to:
 
 - Force a normal browsing reminder on the active tab
-- Force the full-screen prayer reminder on the active tab
+- Show the prayer banner on the active tab
+- Start a 1-minute demo focus session
 
 These controls work only on regular HTTP/HTTPS pages with the current Tawazun content script loaded.
 
@@ -343,7 +352,7 @@ Confirm:
 - The page was loaded after enabling the feature.
 - The AlAdhan service is reachable.
 
-Use Developer mode’s **Show prayer reminder now** button to test the overlay independently of the schedule.
+Use Developer mode’s **Prayer** button in the popup to test the banner independently of the schedule.
 
 ### Daily statistics remain empty
 

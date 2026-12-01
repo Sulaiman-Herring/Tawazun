@@ -1,4 +1,4 @@
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { ReminderOverlay } from "./reminderOverlay";
 import { extractPageContext } from "./pageContext";
 import { getKnownSiteProfile } from "./siteContext";
@@ -13,6 +13,11 @@ import { isStrictlyBlockedUrl } from "../lib/caution";
 import { claimPrayerAlert, getUpcomingPrayer } from "../lib/prayerTimes";
 import { PrayerReminderOverlay } from "../components/PrayerReminderOverlay";
 import { selectReflectionQuestion } from "../lib/reflectionQuestions";
+import { PauseOverlay } from "../components/PauseOverlay";
+import { ensureFonts } from "./fonts";
+import {
+  allowTemporarily, allowedUntil, getSession, isBlockedHost, isRunning, recordPause, recordPrayerOnTime
+} from "../lib/focus";
 import type { Settings } from "../types";
 import type { PageCategory } from "../types";
 
@@ -23,7 +28,7 @@ chrome.runtime.onMessage.addListener((message: { type?: string }, _sender, sendR
     return false;
   }
   if (message.type === "FORCE_PRAYER_REMINDER") {
-    showPrayerOverlay("Prayer", 15);
+    showPrayerOverlay("Asr", 15);
     sendResponse({ ok: true });
     return false;
   }
@@ -39,7 +44,10 @@ async function initialize() {
     return;
   }
   const parentalControlEnabled = await isParentalControlEnabled();
-  if (!settings.enabled || isDomainExcluded(new URL(location.href), settings)) return;
+  if (!settings.enabled) return;
+  ensureFonts();
+  installFocusGuard();
+  if (isDomainExcluded(new URL(location.href), settings)) return;
   installDailyVisitTracking(settings);
 
   const host = document.createElement("div");
@@ -131,6 +139,7 @@ function installPrayerScheduler(settings: Settings) {
 }
 
 function showPrayerOverlay(prayerName: string, minutesRemaining: number) {
+  ensureFonts();
   document.getElementById("tawazun-prayer-host")?.remove();
   const host = document.createElement("div");
   host.id = "tawazun-prayer-host";
@@ -148,12 +157,19 @@ function showPrayerOverlay(prayerName: string, minutesRemaining: number) {
   root.render(<PrayerReminderOverlay
     prayerName={prayerName}
     minutesRemaining={minutesRemaining}
-    reminder={getReminderById("priorities-001") ?? selectReminder("Productivity")}
-    onDismiss={close}
+    onSnooze={() => {
+      close();
+      window.setTimeout(() => showPrayerOverlay(prayerName, Math.max(0, minutesRemaining - 5)), 5 * 60_000);
+    }}
+    onPrepare={() => {
+      void recordPrayerOnTime(prayerName);
+      close();
+    }}
   />);
 }
 
 function showForcedReminder() {
+  ensureFonts();
   document.getElementById("tawazun-dev-host")?.remove();
   const host = document.createElement("div");
   host.id = "tawazun-dev-host";
@@ -173,4 +189,79 @@ function showForcedReminder() {
     reflectionQuestion={selectReflectionQuestion("Other", `${location.hostname}:developer`)}
     onDismiss={close}
   />);
+}
+
+// During a focus session, sites on the blocklist get a calm pause screen.
+// Re-checks whenever the session, the temporary allowance or settings change.
+function installFocusGuard() {
+  let host: HTMLDivElement | undefined;
+  let root: Root | undefined;
+  let mediaTimer: number | undefined;
+  let wakeTimer: number | undefined;
+  let previousOverflow = "";
+  const site = location.hostname.replace(/^www\./, "");
+
+  const hide = () => {
+    if (!host) return;
+    root?.unmount();
+    host.remove();
+    host = undefined;
+    root = undefined;
+    window.clearInterval(mediaTimer);
+    document.documentElement.style.overflow = previousOverflow;
+  };
+
+  const wakeAt = (time: number) => {
+    window.clearTimeout(wakeTimer);
+    const delay = time - Date.now();
+    if (delay > 0 && delay < 2 ** 31 - 1) wakeTimer = window.setTimeout(() => void evaluate(), delay + 250);
+  };
+
+  const evaluate = async () => {
+    const current = await getSettings();
+    const session = await getSession();
+    if (!current.enabled || !isBlockedHost(location.hostname, current.focusBlocklist) || !isRunning(session)) {
+      hide();
+      return;
+    }
+    const allowed = await allowedUntil(location.hostname);
+    if (allowed > Date.now()) {
+      hide();
+      wakeAt(allowed);
+      return;
+    }
+    wakeAt(session.endsAt);
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "tawazun-focus-host";
+      const shadow = host.attachShadow({ mode: "closed" });
+      const style = document.createElement("style");
+      style.textContent = contentStyles;
+      const mount = document.createElement("div");
+      shadow.append(style, mount);
+      document.documentElement.append(host);
+      root = createRoot(mount);
+      previousOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      const pauseMedia = () => document.querySelectorAll("video, audio").forEach((element) => (element as HTMLMediaElement).pause());
+      pauseMedia();
+      mediaTimer = window.setInterval(pauseMedia, 1000);
+      void recordPause(location.hostname);
+    }
+    root?.render(<PauseOverlay
+      session={session}
+      site={site}
+      onBack={() => {
+        void chrome.runtime.sendMessage({ type: "CLOSE_DISTRACTING_TAB" }).catch(() => {
+          if (history.length > 1) history.back();
+        });
+      }}
+      onAllow={() => void allowTemporarily(location.hostname, 2)}
+    />);
+  };
+
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.focusSession || changes.focusAllowUntil || changes.settings) void evaluate();
+  });
+  void evaluate();
 }

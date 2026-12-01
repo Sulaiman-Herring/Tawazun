@@ -1,7 +1,9 @@
 import data from "../data/hadith.json";
 import type { PageCategory, Reminder, ReminderCandidate, ReminderTheme } from "../types";
 
-const reminders = data as Reminder[];
+// Only records marked reviewed are ever shown. Unreviewed records stay in the
+// file for scholars to check, but the extension never displays them.
+const reminders = (data as Reminder[]).filter((item) => item.reviewed);
 
 export const CATEGORY_THEME_PRIORITIES: Record<PageCategory, ReminderTheme[]> = {
   "Social Media": ["guarding_speech", "privacy", "kindness", "humility", "honesty", "patience"],
