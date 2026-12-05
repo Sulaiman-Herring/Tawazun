@@ -1,0 +1,30 @@
+@font-face { font-family: "Figtree"; font-weight: 400; font-display: swap; src: url("/fonts/figtree-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 500 600; font-display: swap; src: url("/fonts/figtree-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 700 900; font-display: swap; src: url("/fonts/figtree-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 400 600; font-display: swap; src: url("/fonts/newsreader-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 400 600; font-display: swap; src: url("/fonts/newsreader-latin-500-italic.woff2") format("woff2"); }
+@font-face { font-family: "Amiri"; font-weight: 400; font-display: swap; src: url("/fonts/amiri-arabic-400-normal.woff2") format("woff2"); }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply m-0 bg-sand font-sans text-ink antialiased; }
+  button, input, select { font: inherit; }
+  :focus-visible { outline: 2px solid #c49a4a; outline-offset: 2px; }
+}
+@layer components {
+  .panel { @apply rounded-2xl border border-line bg-cream p-5; }
+  .card { @apply rounded-[18px] border border-line bg-cream; }
+  .toggle { @apply relative h-6 w-11 flex-none cursor-pointer appearance-none rounded-full bg-line-strong transition checked:bg-evergreen; }
+  .toggle::after { content:""; @apply absolute left-1 top-1 h-4 w-4 rounded-full bg-white transition; }
+  .toggle:checked::after { @apply translate-x-5; }
+  .button { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-evergreen px-4 py-2.5 font-semibold text-white transition hover:bg-evergreen-deep disabled:opacity-50; }
+  .button-lg { @apply flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-evergreen text-[15px] font-bold text-white transition hover:bg-evergreen-deep disabled:opacity-50; }
+  .field { @apply w-full rounded-xl border border-line-strong bg-white px-3 py-2 outline-none focus:border-evergreen; }
+  .pill { @apply h-11 rounded-xl border border-line-strong bg-white text-sm font-semibold text-body transition hover:border-evergreen; }
+  .pill-on { @apply border-2 border-evergreen bg-sage font-bold text-evergreen; }
+  .kicker { @apply text-xs font-bold uppercase tracking-[.1em]; }
+}
+@keyframes tw-breathe { 0%,100% { transform: scale(.82); opacity: .55 } 50% { transform: scale(1); opacity: 1 } }
